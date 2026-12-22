@@ -308,6 +308,11 @@ section('LANDING · el formulario dejó de hablarle a Supabase');
   check(/vos_hp:/.test(html), 'y su valor viaja en el POST para que el servidor lo evalúe');
   // Si no anda ni la base ni el aviso, lo único que rescata al interesado es el número.
   for (const f of PORTADAS) {
+    const form = readFileSync(join(ROOT, f), 'utf8').match(/<form class="form"[\s\S]*?<\/form>/)?.[0] || '';
+    check(/contactarte por tu pedido|contact you about your request|contato sobre o seu pedido/.test(form) && /<a href="\/privacidad"/.test(form),
+      `${f}: el formulario dice para qué son los datos y enlaza la política`);
+  }
+  for (const f of PORTADAS) {
     const generico = readFileSync(join(ROOT, f), 'utf8').match(/generico: '([^']*)'/)?.[1] || '';
     check(/WhatsApp/.test(generico) && generico.includes('+54 9 11 7653-9950'), `${f}: el error genérico da una salida por WhatsApp`);
   }

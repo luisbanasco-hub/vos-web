@@ -168,7 +168,7 @@
   /* Honeypot: fuera de la vista de todos, sin ocupar lugar y sin animarse.
      No se usa [hidden] ni display:none porque hay bots que saltean justo eso. */
   .hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
-  .phonehint{font-size:13.5px;color:#B9C7BF;margin:-2px 2px 0}
+  .phonehint{font-size:13.5px;line-height:1.5;color:#B9C7BF;margin:-2px 2px 0}
   .done{display:flex;flex-direction:column;gap:8px;padding:24px 22px;border-radius:16px;background:var(--hondo2);border:1px solid var(--borde-hondo);animation:rise .5s ease both}
   .done:focus{outline:none}
   @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -441,6 +441,7 @@
         </div>
         <div class="phonehint">Leave your number if you’d rather we call than write.</div>
         <button class="btn btn-senal" id="submit" type="submit">Request a demo</button>
+        <p class="phonehint">We only use this information to contact you about your request. <a href="/privacidad" hreflang="es">Privacy policy (in Spanish)</a>.</p>
       </form>
       <div class="err" id="err" role="alert" hidden>Oops, something went wrong. Please try again, or message us on WhatsApp at +54 9 11 7653-9950.</div>
       <div class="done" id="done" role="status" tabindex="-1" hidden>
