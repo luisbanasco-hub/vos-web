@@ -680,6 +680,15 @@ section('LO QUE DECIMOS · la portada no promete lo que no existe');
 }
 
 // ══════════════════════════════════════════════════════════════
+section('REPO · lo que se publica y con qué Node');
+// ══════════════════════════════════════════════════════════════
+{
+  const ignora = readFileSync(join(ROOT, '.vercelignore'), 'utf8').split('\n');
+  for (const x of ['test/', 'src/', 'build.mjs', 'CNAME']) check(ignora.includes(x), `${x} no se publica en vos.chat`);
+  check(!ignora.some((x) => /^(?:api|fonts|videos|package\.json|vercel\.json|\*|.*\.html)/.test(x)), 'y no se deja afuera nada que el sitio necesite');
+}
+
+// ══════════════════════════════════════════════════════════════
 section('REPO · lo generado está al día con su fuente');
 // ══════════════════════════════════════════════════════════════
 {
