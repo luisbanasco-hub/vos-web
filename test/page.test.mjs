@@ -684,6 +684,28 @@ section('LO QUE DECIMOS · la portada no promete lo que no existe');
 }
 
 // ══════════════════════════════════════════════════════════════
+section('LEGIBLE · contraste, pie, diálogo y movimiento');
+// ══════════════════════════════════════════════════════════════
+{
+  const leer = (f) => readFileSync(join(ROOT, f), 'utf8');
+  const luz = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const razon = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const color = (html, v) => html.match(new RegExp(`--${v}:(#[0-9A-Fa-f]{6})`))[1];
+  const home = leer('index.html');
+  for (const fondo of ['arena', 'crema']) {
+    const r = razon(color(home, 'senal-texto'), color(home, fondo));
+    check(r >= 4.5, `portada: el verde de los textos chicos sobre ${fondo} da ${r.toFixed(2)} (mínimo 4,5)`);
+  }
+  for (const f of ['privacidad.html', 'terminos.html']) {
+    const css = leer(f).match(/<style>[\s\S]*?<\/style>/)[0];
+    check(!/\.priv-(?:updated|sec p|draft p)\{[^}]*opacity/.test(css), `${f}: ningún texto se aclara con opacidad`);
+    const fecha = css.match(/\.priv-updated\{[^}]*color:(#[0-9A-Fa-f]{6})/)?.[1];
+    check(fecha && razon(fecha, color(css, 'paper')) >= 4.5, `${f}: la fecha se lee`);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
 section('REPO · lo que se publica y con qué Node');
 // ══════════════════════════════════════════════════════════════
 {
