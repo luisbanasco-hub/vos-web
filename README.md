@@ -13,6 +13,10 @@ Sin dependencias, sin `npm install` y **sin red**: el motor y Supabase son
 `fetch` stubbeados. Salen con código 1 si algo falla. GitHub las corre en cada PR
 y en cada push a `main` (`.github/workflows/pruebas.yml`).
 
+`en.html`, `pt.html`, los artículos y `sitemap.xml` se generan: se edita
+`index.html` o `src/`, nunca lo generado. Antes de commitear, `node build.mjs`; las
+pruebas fallan si te lo olvidaste.
+
 `page.test.mjs` cubre `api/page.js` y la configuración del sitio: la allowlist
 de esquemas en los `href` **y en el JSON-LD**, el manejo de errores del handler
 (motor caído, motor contestando con otro contrato, render que explota), que

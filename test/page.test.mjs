@@ -14,6 +14,7 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
@@ -667,6 +668,15 @@ section('LO QUE DECIMOS · la portada no promete lo que no existe');
   for (const [f, html] of portadas) {
     check(PRECIO[f][0].test(html) && !PRECIO[f][1].test(html), `${f}: dice que hay una base mensual, no «pagás por lo que usás»`);
   }
+}
+
+// ══════════════════════════════════════════════════════════════
+section('REPO · lo generado está al día con su fuente');
+// ══════════════════════════════════════════════════════════════
+{
+  const r = spawnSync(process.execPath, ['build.mjs', '--check'], { cwd: ROOT, encoding: 'utf8' });
+  check(r.status === 0, `en.html, pt.html, los artículos y el sitemap salen de src/ ${r.stderr.trim()}`);
+  check(!/new Date\(|Date\.now/.test(readFileSync(join(ROOT, 'build.mjs'), 'utf8')), 'y construir dos días distintos da lo mismo');
 }
 
 // ══════════════════════════════════════════════════════════════

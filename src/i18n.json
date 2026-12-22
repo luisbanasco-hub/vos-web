@@ -1,5 +1,6 @@
 {
- "_nota": "Textos de la home en inglés y portugués. Cada fila: [español tal cual está en index.html, inglés, portugués]. build.mjs falla si un texto en español ya no existe.",
+ "_nota": "Textos de la home en inglés y portugués. Cada fila: [español tal cual está en index.html, inglés, portugués]. build.mjs falla si un texto en español ya no existe. «modified» es la fecha del último cambio de la portada: sale en el sitemap.",
+ "modified": "2026-12-22",
  "textos": [
   [
    "Principal",
