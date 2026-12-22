@@ -703,6 +703,30 @@ section('LEGIBLE · contraste, pie, diálogo y movimiento');
     const fecha = css.match(/\.priv-updated\{[^}]*color:(#[0-9A-Fa-f]{6})/)?.[1];
     check(fecha && razon(fecha, color(css, 'paper')) >= 4.5, `${f}: la fecha se lee`);
   }
+  for (const f of ['index.html', 'privacidad.html', 'terminos.html', ...[...ARTICULOS, ...IDIOMAS].map((a) => `${a}.html`)]) {
+    const css = leer(f).match(/<style>([\s\S]*?)<\/style>/)[1].trim();
+    check(/\.foot a\{[^}]*min-height:32px;text-decoration:underline/.test(css) && /max-width:760px\)\{\.foot\{padding-bottom:100px/.test(css),
+      `${f}: los enlaces del pie se distinguen, se aciertan y no quedan bajo el botón de WhatsApp`);
+    check(/@media\(prefers-reduced-motion:reduce\)\{html\{scroll-behavior:auto\}[^\n]*$/.test(css), `${f}: respeta «reducir movimiento», y es la última regla`);
+  }
+  for (const f of ['index.html', ...IDIOMAS.map((a) => `${a}.html`)]) {
+    // El guion real del diálogo contra un DOM de juguete.
+    const guion = [...leer(f).matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
+    const dialogo = guion.slice(guion.indexOf('(function () {', guion.indexOf('Modal "')));
+    let foco = 'afuera';
+    const el = (id) => ({ hidden: true, on: {}, addEventListener(t, fn) { this.on[t] = fn; }, focus() { foco = id; } });
+    const els = { coexInfoBtn: el('abrir'), coexModal: el('modal'), coexModalClose: el('cerrar') };
+    const doc = { body: { style: {} }, on: {}, activeElement: els.coexInfoBtn, getElementById: (id) => els[id],
+      addEventListener(t, fn) { this.on[t] = fn; }, removeEventListener(t) { delete this.on[t]; } };
+    new Function('document', dialogo)(doc);
+    els.coexInfoBtn.on.click();
+    foco = 'afuera';
+    let frenado = false;
+    doc.on.keydown({ key: 'Tab', preventDefault() { frenado = true; } });
+    const adentro = frenado && foco === 'cerrar';
+    doc.on.keydown({ key: 'Escape', preventDefault() {} });
+    check(adentro && els.coexModal.hidden && foco === 'abrir', `${f}: Tab no se escapa del diálogo, y Escape lo cierra y devuelve el foco`);
+  }
 }
 
 // ══════════════════════════════════════════════════════════════

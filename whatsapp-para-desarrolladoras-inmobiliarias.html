@@ -174,8 +174,8 @@
 
   /* ============ PIE ============ */
   .foot{padding:28px 0 36px;font-size:14px;line-height:1.6;color:#B9C7BF;background:var(--hondo);border-top:1px solid #2A4A42}
-  .foot a{color:var(--sobre-hondo);text-decoration:none}
-  .foot a:hover{text-decoration:underline}
+  .foot a{color:var(--sobre-hondo);display:inline-flex;align-items:center;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+  .foot a:hover{color:#fff}
   .foot-line{margin:0 0 6px}
   .foot-line:last-child{margin-bottom:0}
 
@@ -212,6 +212,9 @@
   .doc-cta .btn{margin-top:6px;color:#0B1F1A;text-decoration:none}
   .doc .aviso{font-size:14.5px;color:var(--gris2);font-style:italic}
   .wa-float{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:50;width:58px;height:58px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.22);transition:transform .15s;text-decoration:none}.wa-float:hover{transform:scale(1.06)}.wa-float:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px #1C221F}@media print{.wa-float{display:none}}
+  @media(max-width:760px){.foot{padding-bottom:100px}} /* lugar para el botón de WhatsApp */
+  /* Va último: más arriba, el scroll-behavior de html le gana por orden. */
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
