@@ -3,7 +3,7 @@
  * esquemas en los href, manejo de errores del handler, ruteo y los headers de
  * seguridad, tanto los de la respuesta de la función como los de vercel.json.
  *
- * El repo no tiene infraestructura de tests ni package.json: esto corre con node
+ * El repo no tiene infraestructura de tests ni dependencias: esto corre con node
  * pelado, sin dependencias y sin instalar nada.
  *
  *   node test/page.test.mjs
@@ -686,6 +686,10 @@ section('REPO · lo que se publica y con qué Node');
   const ignora = readFileSync(join(ROOT, '.vercelignore'), 'utf8').split('\n');
   for (const x of ['test/', 'src/', 'build.mjs', 'CNAME']) check(ignora.includes(x), `${x} no se publica en vos.chat`);
   check(!ignora.some((x) => /^(?:api|fonts|videos|package\.json|vercel\.json|\*|.*\.html)/.test(x)), 'y no se deja afuera nada que el sitio necesite');
+  // Sin "type" (cambiaría cómo se leen api/*.js) y sin "build" (Vercel lo correría).
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  check(pkg.engines?.node === '24.x' && !pkg.type && !pkg.scripts && !pkg.dependencies, 'package.json fija Node 24 y nada más');
+  check(readFileSync(join(ROOT, '.github/workflows/pruebas.yml'), 'utf8').includes('node-version: 24'), 'la misma versión con la que corren las pruebas');
 }
 
 // ══════════════════════════════════════════════════════════════
