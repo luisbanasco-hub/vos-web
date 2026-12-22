@@ -3,19 +3,20 @@
  * esquemas en los href, manejo de errores del handler, ruteo y los headers de
  * seguridad, tanto los de la respuesta de la función como los de vercel.json.
  *
- * El repo no tiene infraestructura de tests ni package.json: esto corre con node
+ * El repo no tiene infraestructura de tests ni dependencias: esto corre con node
  * pelado, sin dependencias y sin instalar nada.
  *
  *   node test/page.test.mjs
  *
- * Sale con código 1 si algo falla, así que sirve igual desde un hook o desde CI
- * el día que exista.
+ * Sale con código 1 si algo falla. La corre .github/workflows/pruebas.yml.
  */
 
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -164,6 +165,25 @@ section('RENDER · las URLs legítimas se siguen renderizando');
 }
 
 // ══════════════════════════════════════════════════════════════
+section('ESCAPADO · lo que escribe el dueño nunca es HTML');
+// ══════════════════════════════════════════════════════════════
+{
+  const MALO = '<b>"x"</b>';
+  const ESCAPADO = '&lt;b&gt;&quot;x&quot;&lt;/b&gt;';
+  const html = renderBusiness(basePage({
+    name: MALO, category: MALO, catalog: [{ name: MALO, price: MALO }],
+    contact: { address: MALO, hours: [MALO], instagram: MALO, phone: MALO, email: MALO, website: MALO },
+  }), URL_BASE, '{}');
+  check(!html.includes('<b>') && !html.includes('"x"'), 'ningún campo hostil llega como etiqueta ni corta un atributo');
+  for (const [campo, re] of [
+    ['nombre', /<h1[^>]*>([^\n]*?)<\/h1>/], ['título', /<title>([^\n]*?)<\/title>/], ['rubro', /<p class="rubro">([^\n]*?)<\/p>/],
+    ['precio', /<span class="p">([^\n]*?)<\/span>/],
+  ]) check((html.match(re)?.[1] || '').includes(ESCAPADO), `${campo}: sale escapado, no borrado`);
+  const ld = buildJsonLd(basePage({ name: '</script><script>alert(1)</script>' }), URL_BASE);
+  check(!ld.includes('<') && JSON.parse(ld).name.startsWith('</script>'), 'el JSON-LD no puede cerrar su propio <script>, y sigue diciendo lo mismo');
+}
+
+// ══════════════════════════════════════════════════════════════
 section('HEADERS · seguridad en la respuesta');
 // ══════════════════════════════════════════════════════════════
 {
@@ -178,22 +198,15 @@ section('HEADERS · seguridad en la respuesta');
   check(CSP.includes("script-src 'none'"), 'CSP base (404/503): script-src none — la página no corre JavaScript');
   check(CSP.includes("frame-ancestors 'none'"), 'frame-ancestors none');
   // Lo que la página REALMENTE usa hoy tiene que estar permitido, o la rompemos.
-  check(CSP.includes('https://fonts.googleapis.com'), 'la hoja de Google Fonts está permitida');
-  check(CSP.includes('font-src https://fonts.gstatic.com'), 'los archivos de fuente están permitidos');
+  check(CSP.includes("font-src 'self'") && !CSP.includes('https://'), 'las tipografías son nuestras: ningún host de afuera permitido');
   check(CSP.includes('img-src data:'), 'el favicon data: está permitido');
   check(CSP.includes("style-src 'unsafe-inline'"), 'el <style> inline está permitido');
 }
 {
-  // La CSP tiene que cubrir cada host que la página pide de verdad.
+  // La página de un negocio no baja nada de afuera: ni hojas ni tipografías.
   const html = renderBusiness(basePage(), URL_BASE);
-  // Sólo los que el browser BAJA (stylesheet). `canonical` y `og:url` no son
-  // subrecursos y ninguna directiva de fetch los alcanza.
-  const hojas = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]*>/g)]
-    .map((m) => /href="(https:\/\/[^"]+)"/.exec(m[0])?.[1])
-    .filter(Boolean)
-    .map((h) => new URL(h).origin);
-  check(hojas.length > 0 && hojas.every((o) => CSP.includes(o)),
-    `toda hoja de estilo externa está contemplada en la CSP (${[...new Set(hojas)].join(', ')})`);
+  const baja = [...html.matchAll(/<link[^>]+rel="(?:stylesheet|preload|preconnect)"[^>]*href="([^"]+)"|url\(([^)]+)\)/g)].map((m) => m[1] || m[2]);
+  check(baja.length === 3 && baja.every((u) => existsSync(join(ROOT, u))), `todo lo que pide existe en este repo (${baja.join(', ')})`);
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -311,7 +324,7 @@ section('HANDLER · manejo de errores (H1)');
   const motorOk = (page) => async () => ({ status: 200, ok: true, json: async () => ({ ok: true, page }) });
   const motorBody = (body) => async () => ({ status: 200, ok: true, json: async () => body });
   const motorCaido = async () => { throw new Error('connect ECONNREFUSED 127.0.0.1:9'); };
-  const motor404 = async () => ({ status: 404, ok: false });
+  const motor404 = async () => ({ status: 404, ok: false, json: async () => ({ ok: false, error: 'not_found' }) });
 
   const T0 = 1700000000000;
   const MIN = 60 * 1000;
@@ -408,7 +421,7 @@ section('RUTEO · el motor no recibe consultas por paths de vos.chat (H3)');
   /** Devuelve las URLs que el handler le pidió al motor, si pidió alguna. */
   async function consultasAlMotor(slug) {
     const urls = [];
-    globalThis.fetch = async (u) => { urls.push(String(u)); return { status: 404, ok: false }; };
+    globalThis.fetch = async (u) => { urls.push(String(u)); return { status: 404, ok: false, json: async () => ({ ok: false, error: 'not_found' }) }; };
     const res = { headers: {}, code: null, body: '', setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, send(b) { this.body = b; return this; } };
     await handler({ query: { slug } }, res);
     globalThis.fetch = realFetch;
@@ -427,6 +440,10 @@ section('RUTEO · el motor no recibe consultas por paths de vos.chat (H3)');
   check(urls.length === 1 && urls[0].endsWith('/api/public/page/cafe-luna'),
     'un slug de negocio sigue llegando al motor igual que antes');
 
+  const paginas = readdirSync(ROOT).filter((f) => f.endsWith('.html')).map((f) => f.replace('.html', ''));
+  check(paginas.every((p) => RESERVED_SLUGS.has(p)), 'toda página .html del repo tiene su slug reservado');
+  check(/vos-app\/src\/business-page\.js/.test(readFileSync(join(ROOT, 'README.md'), 'utf8')), 'y el README avisa que también hay que reservarlo en el motor');
+
   check(RESERVED_SLUGS.size === 5 + IDIOMAS.length + ARTICULOS.length, 'la lista reservada es SOLO lo que este repo ocupa de verdad (estáticas + artículos), no nombres por las dudas');
 
   // Los que llevan punto ya se rechazaban por el regex, sin tocar el motor.
@@ -442,6 +459,8 @@ section('RUTEO · vercel.json resuelve las estáticas antes del catch-all');
 {
   const vercel = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
   const rewrites = vercel.rewrites || [];
+  // Sin esto `/en/`, `/privacidad/` y `/mi-negocio/` son un 404 pelado de Vercel.
+  check(vercel.trailingSlash === false, 'una barra de más al final redirige a la dirección sin barra');
   const iCatchAll = rewrites.findIndex((r) => r.source === '/:pageSlug');
   check(iCatchAll !== -1, 'el catch-all de páginas de negocio sigue existiendo');
 
@@ -475,11 +494,11 @@ section('ESTÁTICAS · headers de seguridad (H4, la otra mitad de B-03)');
   check(!fuentes.some((f) => f === '/(.*)' || f === '/:path*' || f === '/(.*)?'),
     'ninguna regla usa un catch-all: no puede alcanzar a /api/page ni pisarle la CSP');
   const DOCS = '/(index.html|privacidad|privacidad.html|terminos|terminos.html' + [...ARTICULOS, ...IDIOMAS].map((a) => `|${a}|${a}.html`).join('') + ')';
-  check(fuentes.join(' | ') === `/ | ${DOCS} | /videos/(.*)`,
+  check(fuentes.join(' | ') === `/ | ${DOCS} | /fonts/(.*) | /videos/(.*)`,
     `los sources son exactamente los paths estáticos de este repo (${fuentes.join(' | ')})`);
 
   const documentos = reglas.filter((r) => valor(r, 'Content-Security-Policy'));
-  check(documentos.length === 2, 'las dos reglas de documentos llevan CSP; la de /videos/ no (no es un documento)');
+  check(documentos.length === 2, 'las dos reglas de documentos llevan CSP; las de /fonts/ y /videos/ no (no son documentos)');
 
   for (const r of reglas) {
     check(valor(r, 'X-Frame-Options') === 'DENY', `${r.source} · X-Frame-Options: DENY`);
@@ -519,7 +538,18 @@ section('ESTÁTICAS · headers de seguridad (H4, la otra mitad de B-03)');
     if (/<style>/.test(html) || / style="/.test(html)) inlineStyle = true;
     if (/<source\b[^>]*\bsrc="(?!https?:)/.test(html)) media = true;
   }
-  check(externos.size > 0, `las páginas piden ${externos.size} origen(es) externo(s): ${[...externos].join(', ')}`);
+  // Las tipografías eran de Google: frenaban la primera pintura hasta 1,3 s en el
+  // teléfono y le daban la IP de cada visita a un tercero.
+  check(externos.size === 0, `ninguna página baja nada de afuera ${[...externos].join(', ')}`);
+  for (const f of PAGINAS) {
+    const html = readFileSync(join(ROOT, f), 'utf8');
+    const pide = [...html.matchAll(/url\((\/fonts\/[^)]+)\)|<link rel="preload" href="([^"]+)"/g)].map((m) => m[1] || m[2]);
+    check(pide.length === 3 && pide.every((u) => existsSync(join(ROOT, u))) && (html.match(/font-display:swap/g) || []).length === 2,
+      `${f}: las dos tipografías salen de /fonts/ y el texto no las espera`);
+  }
+  check(/font-src 'self'/.test(CSP_EST), "font-src 'self'");
+  const cacheFuentes = valor(reglas.find((r) => r.source === '/fonts/(.*)'), 'Cache-Control');
+  check(/max-age=31536000, immutable/.test(cacheFuentes), 'y quedan un año en caché');
   for (const origen of externos) {
     check(CSP_EST.includes(origen), `${origen} está contemplado en la CSP estática`);
   }
@@ -577,7 +607,7 @@ section('CACHÉ · con tope y con vencimiento (H6)');
     async function visita(slug, existe, at) {
       globalThis.fetch = existe
         ? async () => ({ status: 200, ok: true, json: async () => ({ ok: true, page: PAGINA }) })
-        : async () => ({ status: 404, ok: false });
+        : async () => ({ status: 404, ok: false, json: async () => ({ ok: false, error: 'not_found' }) });
       Date.now = () => at;
       console.error = () => {};
       const res = { headers: {}, code: null, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, send() { return this; } };
@@ -605,6 +635,178 @@ section('CACHÉ · con tope y con vencimiento (H6)');
     console.error = realErr; Date.now = realNow; globalThis.fetch = realFetch;
     check(res.code === 200, 'con el motor caído después del barrido, el negocio real se sigue sirviendo desde el rescate');
   }
+}
+
+// ══════════════════════════════════════════════════════════════
+section('LO QUE DECIMOS · la portada no promete lo que no existe');
+// ══════════════════════════════════════════════════════════════
+// No es cuidar el estilo: cada una de estas frases estuvo publicada y era falsa.
+{
+  const portadas = ['index.html', 'en.html', 'pt.html'].map((f) => [f, readFileSync(join(ROOT, f), 'utf8')]);
+  // Los textos de cada etapa son fijos y nuestros (vos-app/src/offer-modes.js): no
+  // hay dónde cargar uno aprobado por el cliente.
+  for (const [f, html] of portadas) {
+    check(!/aprueb|aprob|approv|aprov/i.test(html), `${f}: no dice que la desarrolladora aprueba los textos`);
+  }
+  const pozo = readFileSync(join(ROOT, 'proyecto-en-pozo-consultas-whatsapp.html'), 'utf8');
+  check(!/los aprueba la desarrolladora|que aprueba tu equipo|textos aprobados para/i.test(pozo), 'la guía de pozo tampoco: queda sólo el consejo general');
+  // BloqueRaíz y Avala llevan el estado que muestra actavia.tech (status.pilot y
+  // status.prelaunch). Si allá cambia, cambia acá: los dos sitios dicen lo mismo.
+  const ESTADO = {
+    'index.html': ['Completo en la red de pruebas', 'Prelanzamiento', /podés usar uno, dos o los tres/],
+    'en.html': ['Complete on the test network', 'Pre-launch', /use one, two or all three/],
+    'pt.html': ['Completo na rede de testes', 'Pré-lançamento', /use um, dois ou os três/],
+  };
+  for (const [f, html] of portadas) {
+    const [red, pre, viejo] = ESTADO[f];
+    const rol = (nombre) => html.match(new RegExp(`<span class="rol">([^<]*)</span>\\s*<h3>${nombre}</h3>`))?.[1] || '';
+    check(rol('BloqueRaíz').endsWith(red), `${f}: BloqueRaíz, «${red}»`);
+    check(rol('Avala').endsWith(pre), `${f}: Avala, «${pre}»`);
+    check(!viejo.test(html), `${f}: no los ofrece como usables hoy`);
+  }
+  for (const [f, otro, aviso] of [['en.html', 'en', '(in Spanish)'], ['pt.html', 'pt', '(em espanhol)']]) {
+    const html = readFileSync(join(ROOT, f), 'utf8');
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const textos = ld['@graph'].map((n) => n.description).filter(Boolean);
+    check(textos.length === 2 && !textos.some((t) => /desarrolladora|interesados/.test(t)), `${f}: los datos estructurados también están traducidos (${otro})`);
+    const legales = [...html.matchAll(/<a href="(?:privacidad\.html|terminos\.html|\/privacidad)"[^>]*>([^<]*)</g)].map((m) => m[1]);
+    check(legales.length === 3 && legales.every((t) => t.endsWith(aviso)), `${f}: avisa que las páginas legales están en español`);
+  }
+  for (const [f, html] of portadas) check(/<\/b><br>[a-zà-ú]/.test(html.match(/<p class="modal-cond">.*/)[0]), `${f}: después de los dos puntos va minúscula`);
+  // El plan tiene una base mensual que se cobra aun sin uso (vos-app/src/billing-config.js).
+  const PRECIO = {
+    'index.html': [/plan mensual incluye una cantidad de conversaciones/, /pagás por lo que usás|se cobra por uso/i],
+    'en.html': [/monthly plan includes a set number of conversations/, /pay for what you use|usage-based billing/i],
+    'pt.html': [/plano mensal inclui uma quantidade de conversas/, /paga pelo que usa|cobrança por uso/i],
+  };
+  for (const [f, html] of portadas) {
+    check(PRECIO[f][0].test(html) && !PRECIO[f][1].test(html), `${f}: dice que hay una base mensual, no «pagás por lo que usás»`);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+section('LEGALES · la política y los términos no afirman lo que el motor no hace');
+// ══════════════════════════════════════════════════════════════
+// El texto corregido lo aprueba Luis y viaja en su propio PR. Hasta que entre, el que está
+// publicado (reconocido por su hash) figura como pendiente; cualquier otra versión cumple o
+// la suite falla. No hay forma de volver a escribir estas frases sin que se note.
+{
+  const PUBLICADO = {
+    'privacidad.html': '7a1a42019d4dd39ea54f6d7c4b9d71b5c30f07d196e5a0204cbddbd6684e78c6',
+    'terminos.html': '7b5c041cd342c0b38ccaf8bfbfb61dacce214a86564219eb23520bbb2f917e47',
+  };
+  const REGLAS = {
+    'privacidad.html': [
+      ['no dice que el teléfono se guarda cifrado: se guarda como llega', (t) => !/tal cual|nunca guardamos tu número|texto plano|no se puede revertir|encriptad/i.test(t)],
+      ['no promete un borrado que nadie ejecuta', (t) => !/hasta 12 meses/.test(t)],
+      ['nombra cada canal', (t) => /por WhatsApp, por Instagram o por el chat de su página web/.test(t)],
+      ['nombra cada proveedor', (t) => ['Meta', 'Anthropic', 'Supabase', 'Render', 'Vercel', 'Resend', 'Sentry', 'Google'].every((p) => t.includes(p))],
+      ['dice qué se guarda de la IP al pedir una demo', (t) => /código derivado de tu dirección IP/.test(t)],
+      ['los títulos no saltan de h1 a h3', (t) => !/<h3/.test(t)],
+    ],
+    'terminos.html': [
+      ['no describe el modo borrador, que ya no existe', (t) => !/modo borrador|prepara borradores/i.test(t)],
+      ['dice que hay un plan mensual', (t) => /plan mensual/.test(t)],
+      ['los títulos no saltan de h1 a h3', (t) => !/<h3/.test(t)],
+    ],
+  };
+  for (const [f, reglas] of Object.entries(REGLAS)) {
+    const html = readFileSync(join(ROOT, f), 'utf8');
+    const cuerpo = html.slice(html.indexOf('<body>'));
+    if (createHash('sha256').update(cuerpo).digest('hex') === PUBLICADO[f]) {
+      console.log(`  · PENDIENTE ${f}: sigue el texto viejo, falta aprobar el PR legal`);
+      continue;
+    }
+    for (const [que, cumple] of reglas) check(cumple(cuerpo), `${f}: ${que}`);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+section('LEGIBLE · contraste, pie, diálogo y movimiento');
+// ══════════════════════════════════════════════════════════════
+{
+  const leer = (f) => readFileSync(join(ROOT, f), 'utf8');
+  const luz = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const razon = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const color = (html, v) => html.match(new RegExp(`--${v}:(#[0-9A-Fa-f]{6})`))[1];
+  const home = leer('index.html');
+  for (const fondo of ['arena', 'crema']) {
+    const r = razon(color(home, 'senal-texto'), color(home, fondo));
+    check(r >= 4.5, `portada: el verde de los textos chicos sobre ${fondo} da ${r.toFixed(2)} (mínimo 4,5)`);
+  }
+  for (const f of ['privacidad.html', 'terminos.html']) {
+    const css = leer(f).match(/<style>[\s\S]*?<\/style>/)[0];
+    check(!/\.priv-(?:updated|sec p|draft p)\{[^}]*opacity/.test(css), `${f}: ningún texto se aclara con opacidad`);
+    const fecha = css.match(/\.priv-updated\{[^}]*color:(#[0-9A-Fa-f]{6})/)?.[1];
+    check(fecha && razon(fecha, color(css, 'paper')) >= 4.5, `${f}: la fecha se lee`);
+  }
+  for (const f of ['index.html', 'privacidad.html', 'terminos.html', ...[...ARTICULOS, ...IDIOMAS].map((a) => `${a}.html`)]) {
+    const css = leer(f).match(/<style>([\s\S]*?)<\/style>/)[1].trim();
+    check(/\.foot a\{[^}]*min-height:32px;text-decoration:underline/.test(css) && /max-width:760px\)\{\.foot\{padding-bottom:100px/.test(css),
+      `${f}: los enlaces del pie se distinguen, se aciertan y no quedan bajo el botón de WhatsApp`);
+    check(/@media\(prefers-reduced-motion:reduce\)\{html\{scroll-behavior:auto\}[^\n]*$/.test(css), `${f}: respeta «reducir movimiento», y es la última regla`);
+  }
+  for (const f of ['index.html', ...IDIOMAS.map((a) => `${a}.html`)]) {
+    // El guion real del diálogo contra un DOM de juguete.
+    const guion = [...leer(f).matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
+    const dialogo = guion.slice(guion.indexOf('(function () {', guion.indexOf('Modal "')));
+    let foco = 'afuera';
+    const el = (id) => ({ hidden: true, on: {}, addEventListener(t, fn) { this.on[t] = fn; }, focus() { foco = id; } });
+    const els = { coexInfoBtn: el('abrir'), coexModal: el('modal'), coexModalClose: el('cerrar') };
+    const doc = { body: { style: {} }, on: {}, activeElement: els.coexInfoBtn, getElementById: (id) => els[id],
+      addEventListener(t, fn) { this.on[t] = fn; }, removeEventListener(t) { delete this.on[t]; } };
+    new Function('document', dialogo)(doc);
+    els.coexInfoBtn.on.click();
+    foco = 'afuera';
+    let frenado = false;
+    doc.on.keydown({ key: 'Tab', preventDefault() { frenado = true; } });
+    const adentro = frenado && foco === 'cerrar';
+    doc.on.keydown({ key: 'Escape', preventDefault() {} });
+    check(adentro && els.coexModal.hidden && foco === 'abrir', `${f}: Tab no se escapa del diálogo, y Escape lo cierra y devuelve el foco`);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+section('REPO · lo que se publica y con qué Node');
+// ══════════════════════════════════════════════════════════════
+{
+  const ignora = readFileSync(join(ROOT, '.vercelignore'), 'utf8').split('\n');
+  for (const x of ['test/', 'src/', 'build.mjs', 'CNAME']) check(ignora.includes(x), `${x} no se publica en vos.chat`);
+  check(!ignora.some((x) => /^(?:api|fonts|videos|package\.json|vercel\.json|\*|.*\.html)/.test(x)), 'y no se deja afuera nada que el sitio necesite');
+  // Sin "type" (cambiaría cómo se leen api/*.js) y sin "build" (Vercel lo correría).
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  check(pkg.engines?.node === '24.x' && !pkg.type && !pkg.scripts && !pkg.dependencies, 'package.json fija Node 24 y nada más');
+  check(readFileSync(join(ROOT, '.github/workflows/pruebas.yml'), 'utf8').includes('node-version: 24'), 'la misma versión con la que corren las pruebas');
+}
+
+// ══════════════════════════════════════════════════════════════
+section('REPO · lo generado está al día con su fuente');
+// ══════════════════════════════════════════════════════════════
+{
+  const r = spawnSync(process.execPath, ['build.mjs', '--check'], { cwd: ROOT, encoding: 'utf8' });
+  check(r.status === 0, `en.html, pt.html, los artículos y el sitemap salen de src/ ${r.stderr.trim()}`);
+  const mapa = readFileSync(join(ROOT, 'sitemap.xml'), 'utf8');
+  for (const f of readdirSync(ROOT).filter((x) => x.endsWith('.html'))) {
+    const html = readFileSync(join(ROOT, f), 'utf8');
+    if (/<meta name="robots" content="[^"]*noindex/.test(html)) continue;
+    const url = html.match(/<link rel="canonical" href="([^"]*)">/)?.[1];
+    check(url && mapa.includes(`<loc>${url}</loc>`), `${f} está en el sitemap`);
+  }
+  check(!/new Date\(|Date\.now/.test(readFileSync(join(ROOT, 'build.mjs'), 'utf8')), 'y construir dos días distintos da lo mismo');
+}
+
+// ══════════════════════════════════════════════════════════════
+section('REPO · las pruebas corren solas en cada PR');
+// ══════════════════════════════════════════════════════════════
+{
+  const yml = readFileSync(join(ROOT, '.github/workflows/pruebas.yml'), 'utf8');
+  const suites = readdirSync(join(ROOT, 'test')).filter((f) => f.endsWith('.test.mjs'));
+  for (const f of suites) check(yml.includes(`run: node test/${f}`), `corre test/${f}`);
+  check(/^ {2}pull_request:/m.test(yml) && /branches: \[main\]/.test(yml), 'en cada PR y en cada push a main');
+  check(/^permissions:\n {2}contents: read$/m.test(yml), 'sólo con permiso de lectura');
+  const usos = [...yml.matchAll(/uses: (\S+)/g)].map((m) => m[1]);
+  check(usos.length > 0 && usos.every((u) => /@[0-9a-f]{40}$/.test(u)), 'y con las acciones fijadas por hash');
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -638,6 +840,82 @@ section('REPO · ningún binario grande nuevo (H7)');
       : `ARCHIVO GRANDE NUEVO: ${inesperados.join(', ')} — ver "El video sigue en git" en el README antes de commitearlo`);
   check(grandes.length === PERMITIDOS.length && PERMITIDOS.every((f) => grandes.includes(f)),
     'y el video previsto sigue donde tiene que estar (si se movió a un CDN, actualizar esta lista y el README)');
+}
+
+// ══════════════════════════════════════════════════════════════
+section('MOTOR · sólo él dice «no existe»; la copia no alarga los 5 minutos; un barrido no le gasta el cupo a nadie');
+// ══════════════════════════════════════════════════════════════
+{
+  const handler = require(join(ROOT, 'api', 'page.js'));
+  const { okCache, missCache } = __internals;
+  const real = [globalThis.fetch, Date.now, console.error];
+  const T = 1800000000000;
+  const PAGINA = { ok: true, page: { name: 'Café Luna', wa_link: 'https://wa.me/5491155554444' } };
+  const motor = (status, body) => async () => ({ status, ok: status === 200, json: async () => { if (typeof body === 'string') throw new SyntaxError('no es JSON'); return body; } });
+  const NO_EXISTE = motor(404, { ok: false, error: 'not_found' });
+  const HTML_404 = motor(404, '<html>Not Found</html>');
+  async function pedir(slug, fetchImpl, at, ip = null) {
+    const logs = []; let consultas = 0;
+    globalThis.fetch = (...a) => { consultas += 1; return fetchImpl(...a); };
+    Date.now = () => at; console.error = (l) => logs.push(JSON.parse(l));
+    const res = { headers: {}, code: null, body: '', setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, send(b) { this.body = b; return this; } };
+    await handler({ query: { slug }, headers: ip ? { 'x-real-ip': ip } : {} }, res);
+    [globalThis.fetch, Date.now, console.error] = real;
+    return { code: res.code, cache: res.headers['Cache-Control'], espera: res.headers['Retry-After'], body: res.body, logs, consultas };
+  }
+  okCache.clear(); missCache.clear();
+
+  let r = await pedir('cafe-luna', motor(200, PAGINA), T);
+  check(r.code === 200 && r.cache === 'public, s-maxage=300, stale-while-revalidate=60', `recién leída: ${r.cache}`);
+  r = await pedir('cafe-luna', NO_EXISTE, T + 299_000);
+  check(r.code === 200 && r.consultas === 0 && r.cache === 'public, s-maxage=1', `una copia de 299 s sale con lo que le queda (${r.cache})`);
+  r = await pedir('cafe-luna', HTML_404, T + 400_000);
+  check(r.code === 200 && r.logs.length === 1 && r.logs[0].step === 'engine_shape' && okCache.has('cafe-luna'), 'un 404 que no es del motor no baja la página: sale la copia y queda registrado');
+  r = await pedir('otro-negocio', HTML_404, T);
+  check(r.code === 503 && r.cache === 'no-store' && !missCache.has('otro-negocio'), 'y sin copia es 503, no «no existe»');
+  for (const page of [{}, { name: '' }, { name: '  ' }, { name: null }, 'texto', ['a'], true]) {
+    r = await pedir('cafe-luna', motor(200, { ok: true, page }), T + 400_000);
+    check(r.code === 200 && r.body.includes('Café Luna') && okCache.get('cafe-luna').page.name === 'Café Luna', `page = ${JSON.stringify(page)}: sale la copia buena y no se pisa`);
+  }
+  r = await pedir('cafe-luna', NO_EXISTE, T + 400_000);
+  check(r.code === 404 && r.cache === 'public, s-maxage=60' && !okCache.has('cafe-luna'), 'el «no existe» del motor sí la baja');
+
+  // ── Cuánto se guarda cada respuesta, y hasta cuándo sirve una copia ────────
+  const HORA = 3_600_000;
+  const CAIDO = async () => { throw new Error('ECONNREFUSED'); };
+  await pedir('panaderia', motor(200, PAGINA), T);
+  r = await pedir('panaderia', CAIDO, T + 23 * HORA);
+  check(r.code === 200 && r.cache === 'public, s-maxage=60', `motor caído, copia de 23 h: sale, por un minuto (${r.cache})`);
+  r = await pedir('panaderia', motor(500, PAGINA), T + 23 * HORA);
+  check(r.code === 200 && r.logs[0]?.step === 'engine_fetch' && okCache.get('panaderia').at === T && !missCache.has('panaderia'),
+    'un 500 del motor no la da por despublicada ni la renueva, traiga lo que traiga');
+  r = await pedir('panaderia', CAIDO, T + 25 * HORA);
+  check(r.code === 503 && r.cache === 'no-store', 'a las 25 h ya no se sirve: 503, y sin guardar');
+  for (const slug of ['ab', 'a'.repeat(61)]) {
+    r = await pedir(slug, motor(200, PAGINA), T);
+    check(r.code === 404 && r.consultas === 0 && r.cache === 'public, s-maxage=300', `un slug de ${slug.length} letras es 404 sin preguntarle al motor`);
+  }
+  r = await pedir('a'.repeat(60), motor(200, PAGINA), T);
+  check(r.code === 200, 'uno de 60 sí se consulta');
+  // Un motor que no contesta: el reloj se adelanta para no esperar los 5 s.
+  const relojReal = globalThis.setTimeout;
+  const plazos = [];
+  globalThis.setTimeout = (fn, ms, ...a) => { plazos.push(ms); return relojReal(fn, 0, ...a); };
+  const mudo = (_url, init) => new Promise((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason)));
+  r = await Promise.race([pedir('mudo', mudo, T), new Promise((s) => relojReal(() => s(null), 200))]);
+  globalThis.setTimeout = relojReal;
+  [globalThis.fetch, Date.now, console.error] = real;
+  check(r?.code === 503 && plazos[0] === 5000, 'un motor que no contesta se corta a los 5 s');
+
+  const barrido = [];
+  for (let i = 0; i < 25; i++) barrido.push(await pedir(`ruta-inventada-${i}`, NO_EXISTE, T + 500_000, '203.0.113.9'));
+  check(barrido.filter((x) => x.consultas).length === 20, '25 rutas inventadas desde una IP: 20 consultas al motor');
+  check(barrido.slice(20).every((x) => x.code === 429 && x.cache === 'no-store' && x.espera === '60'), 'las otras 5 reciben 429 con Retry-After, nunca 404: no sabemos si existen');
+  r = await pedir('cafe-luna', motor(200, PAGINA), T + 500_000, '203.0.113.10');
+  check(r.code === 200, 'y otro visitante abre la suya');
+  r = await pedir('cafe-luna', motor(200, PAGINA), T + 500_000, '203.0.113.9');
+  check(r.code === 200 && r.consultas === 0, 'al frenado le siguen saliendo las que ya están en memoria');
+  okCache.clear(); missCache.clear();
 }
 
 // ── Veredicto ────────────────────────────────────────────────

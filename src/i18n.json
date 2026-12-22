@@ -1,5 +1,6 @@
 {
- "_nota": "Textos de la home en inglés y portugués. Cada fila: [español tal cual está en index.html, inglés, portugués]. build.mjs falla si un texto en español ya no existe.",
+ "_nota": "Textos de la home en inglés y portugués. Cada fila: [español tal cual está en index.html, inglés, portugués]. build.mjs falla si un texto en español ya no existe. «modified» es la fecha del último cambio de la portada: sale en el sitemap.",
+ "modified": "2026-12-22",
  "textos": [
   [
    "Principal",
@@ -167,9 +168,9 @@
    "Você cadastra o projeto uma vez. Ele responde igual em todos os lugares."
   ],
   [
-   "Tipologías, etapas y textos aprobados viven en un solo lugar. Cuando algo cambia, cambia para todos los canales a la vez. Y si operás en más de un país, cada uno puede tener su propio número.",
-   "Unit types, stages and approved texts live in one place. When something changes, it changes for every channel at once. And if you operate in more than one country, each can have its own number.",
-   "Tipologias, etapas e textos aprovados ficam em um só lugar. Quando algo muda, muda em todos os canais ao mesmo tempo. E se você opera em mais de um país, cada um pode ter seu próprio número."
+   "Las tipologías y la etapa de cada proyecto viven en un solo lugar. Cuando algo cambia, cambia para todos los canales a la vez. Y si operás en más de un país, cada uno puede tener su propio número.",
+   "Each project’s unit types and stage live in one place. When something changes, it changes for every channel at once. And if you operate in more than one country, each can have its own number.",
+   "As tipologias e a etapa de cada projeto ficam em um só lugar. Quando algo muda, muda em todos os canais ao mesmo tempo. E se você opera em mais de um país, cada um pode ter seu próprio número."
   ],
   [
    "Activo",
@@ -222,19 +223,19 @@
    "Respeita a etapa de cada projeto"
   ],
   [
-   "Informativo, oferta en preparación o venta de unidades: lo que puede decir cambia según la etapa que marques.",
-   "Information only, offering in preparation or units for sale: what it can say changes with the stage you set.",
-   "Informativo, oferta em preparação ou venda de unidades: o que ele pode dizer muda conforme a etapa que você define."
+   "Informativo, oferta en preparación o venta de unidades: lo que puede decir cambia según la etapa. La etapa la cambia nuestro equipo cuando nos pasás el documento que la respalda.",
+   "Information only, offering in preparation or units for sale: what it can say changes with the stage. Our team changes the stage when you send us the document that supports it.",
+   "Informativo, oferta em preparação ou venda de unidades: o que ele pode dizer muda conforme a etapa. Nossa equipe muda a etapa quando você envia o documento que a respalda."
   ],
   [
-   "Textos que aprueba tu equipo",
-   "Texts your team approves",
-   "Textos que sua equipe aprova"
+   "Una revisión antes de enviar",
+   "A check before sending",
+   "Uma revisão antes de enviar"
   ],
   [
-   "Las frases sensibles salen de un texto aprobado por tu desarrolladora, no de la improvisación del modelo.",
-   "Sensitive phrases come from text approved by your company, not from the model improvising.",
-   "As frases sensíveis saem de um texto aprovado pela sua incorporadora, não da improvisação do modelo."
+   "Mientras el proyecto no esté a la venta, si una respuesta habla de montos, de cupos o invita a invertir, una revisión automática la frena y manda un texto fijo en su lugar.",
+   "Until the project is on sale, if a reply mentions amounts or available spots, or invites people to invest, an automatic check stops it and sends a fixed text instead.",
+   "Enquanto o projeto não estiver à venda, se uma resposta falar de valores, de vagas ou convidar a investir, uma revisão automática a barra e envia um texto fixo no lugar."
   ],
   [
    "Tu número, tu WhatsApp",
@@ -302,9 +303,9 @@
    "Preço"
   ],
   [
-   "Pagás por lo que usás.",
-   "You pay for what you use.",
-   "Você paga pelo que usa."
+   "Un plan mensual y un adicional por uso.",
+   "A monthly plan, plus usage.",
+   "Um plano mensal e um adicional por uso."
   ],
   [
    "Estamos arrancando con las primeras desarrolladoras, y el precio final lo fijamos con lo que aprendamos ahí, no antes. Lo que ya está decidido es cómo funciona:",
@@ -317,14 +318,14 @@
    "Plano VOS"
   ],
   [
-   "Se cobra por uso.",
-   "Usage-based billing.",
-   "Cobrança por uso."
+   "El plan mensual incluye una cantidad de conversaciones.",
+   "The monthly plan includes a set number of conversations.",
+   "O plano mensal inclui uma quantidade de conversas."
   ],
   [
-   "Sin contratos largos ni permanencia: cancelás cuando quieras.",
-   "No long contracts or lock-in: cancel whenever you want.",
-   "Sem contratos longos nem fidelidade: cancele quando quiser."
+   "Si te pasás, se suma un adicional por cada conversación de más. Sin contratos largos ni permanencia: cancelás cuando quieras.",
+   "Past that, each extra conversation is charged on top. No long contracts or lock-in: cancel whenever you want.",
+   "Se passar disso, soma-se um adicional por cada conversa a mais. Sem contratos longos nem fidelidade: cancele quando quiser."
   ],
   [
    "Lo que atiende tu equipo desde el celular no cuesta nada.",
@@ -362,9 +363,9 @@
    "Seu número de sempre, seu WhatsApp de sempre"
   ],
   [
-   "Textos sensibles aprobados por tu equipo",
-   "Sensitive texts approved by your team",
-   "Textos sensíveis aprovados pela sua equipe"
+   "Revisión automática de las respuestas sobre inversión",
+   "Automatic check on replies about investing",
+   "Revisão automática das respostas sobre investimento"
   ],
   [
    "Tus datos, siempre tuyos",
@@ -392,24 +393,24 @@
    "A família Actavia"
   ],
   [
-   "Del pozo al alquiler: tres productos que funcionan solos o juntos.",
-   "From the ground up to the lease: three products that work alone or together.",
-   "Da planta ao aluguel: três produtos que funcionam sozinhos ou juntos."
+   "Del pozo al alquiler: tres productos, uno para cada etapa.",
+   "From the ground up to the lease: three products, one for each stage.",
+   "Da planta ao aluguel: três produtos, um para cada etapa."
   ],
   [
-   "VOS, BloqueRaíz y Avala los desarrolla Actavia. Cada uno resuelve una etapa de un proyecto inmobiliario: podés usar uno, dos o los tres.",
-   "VOS, BloqueRaíz and Avala are built by Actavia. Each one handles a stage of a real estate project: use one, two or all three.",
-   "VOS, BloqueRaíz e Avala são desenvolvidos pela Actavia. Cada um resolve uma etapa de um projeto imobiliário: use um, dois ou os três."
+   "VOS, BloqueRaíz y Avala los desarrolla Actavia. Hoy podés usar VOS. BloqueRaíz está completo en la red de pruebas y Avala, en prelanzamiento.",
+   "VOS, BloqueRaíz and Avala are built by Actavia. You can use VOS today. BloqueRaíz is complete on the test network and Avala is in pre-launch.",
+   "VOS, BloqueRaíz e Avala são desenvolvidos pela Actavia. Hoje você pode usar o VOS. O BloqueRaíz está completo na rede de testes e a Avala, em pré-lançamento."
   ],
   [
-   "Financiar",
-   "Finance",
-   "Financiar"
+   "Financiar · Completo en la red de pruebas",
+   "Finance · Complete on the test network",
+   "Financiar · Completo na rede de testes"
   ],
   [
-   "Tokenización de proyectos en pozo, en obra o terminados: el fideicomiso del desarrollador vende partes a inversores verificados, sin deuda.",
-   "Tokenization for pre-construction, in-progress or finished projects: the developer’s trust sells fractions to verified investors, with no debt.",
-   "Tokenização de projetos na planta, em obra ou prontos: o fideicomisso do incorporador vende frações a investidores verificados, sem dívida."
+   "Tokenización de proyectos en pozo, en obra o terminados: el fideicomiso del desarrollador vende partes a inversores verificados, sin deuda. Antes de operar con dinero real faltan la auditoría externa y el encuadre legal de cada proyecto.",
+   "Tokenization for pre-construction, in-progress or finished projects: the developer’s trust sells fractions to verified investors, with no debt. Before operating with real money, the external audit and the legal framework of each project are still pending.",
+   "Tokenização de projetos na planta, em obra ou prontos: o fideicomisso do incorporador vende frações a investidores verificados, sem dívida. Antes de operar com dinheiro real, faltam a auditoria externa e o enquadramento legal de cada projeto."
   ],
   [
    "Vender · Estás acá",
@@ -422,9 +423,9 @@
    "Um assistente que atende o WhatsApp com os dados de cada projeto, pré-qualifica cada interessado e passa a ficha para a equipe comercial."
   ],
   [
-   "Alquilar",
-   "Rent",
-   "Alugar"
+   "Alquilar · Prelanzamiento",
+   "Rent · Pre-launch",
+   "Alugar · Pré-lançamento"
   ],
   [
    "La garantía de alquiler que se ejecuta sola: el respaldo queda bloqueado en un contrato público, a nombre del inquilino, sin garante propietario.",
@@ -432,9 +433,9 @@
    "A garantia de aluguel que se executa sozinha: o respaldo fica bloqueado em um contrato público, em nome do inquilino, sem fiador."
   ],
   [
-   "Juntos: la desarrolladora financia la obra con BloqueRaíz, atiende a sus interesados con VOS y, cuando las unidades se alquilan, Avala resuelve la garantía y el cobro.",
-   "Together: the developer funds the build with BloqueRaíz, answers prospects with VOS and, once the units are rented, Avala handles the guarantee and the payments.",
-   "Juntos: a incorporadora financia a obra com o BloqueRaíz, atende os interessados com o VOS e, quando as unidades são alugadas, a Avala resolve a garantia e a cobrança."
+   "La idea, cuando los tres estén en marcha: la desarrolladora financia la obra con BloqueRaíz, atiende a sus interesados con VOS y, cuando las unidades se alquilan, Avala resuelve la garantía y el cobro.",
+   "The plan, once all three are live: the developer funds the build with BloqueRaíz, answers prospects with VOS and, once the units are rented, Avala handles the guarantee and the payments.",
+   "A ideia, quando os três estiverem funcionando: a incorporadora financia a obra com o BloqueRaíz, atende os interessados com o VOS e, quando as unidades são alugadas, a Avala resolve a garantia e a cobrança."
   ],
   [
    "Demo con tu proyecto",
@@ -472,9 +473,19 @@
    "Deixe seu número se preferir que liguemos em vez de escrever."
   ],
   [
-   "Uy, algo falló. Probá de nuevo.",
-   "Oops, something went wrong. Please try again.",
-   "Ops, algo deu errado. Tente de novo."
+   "Usamos estos datos solo para contactarte por tu pedido.",
+   "We only use this information to contact you about your request.",
+   "Usamos estes dados apenas para entrar em contato sobre o seu pedido."
+  ],
+  [
+   "Política de privacidad",
+   "Privacy policy (in Spanish)",
+   "Política de privacidade (em espanhol)"
+  ],
+  [
+   "Uy, algo falló. Probá de nuevo o escribinos por WhatsApp al +54 9 11 7653-9950.",
+   "Oops, something went wrong. Please try again, or message us on WhatsApp at +54 9 11 7653-9950.",
+   "Ops, algo deu errado. Tente de novo ou fale com a gente no WhatsApp: +54 9 11 7653-9950."
   ],
   [
    "Listo. Te escribimos pronto.",
@@ -567,9 +578,9 @@
    "E uma condição importante:"
   ],
   [
-   "Tenés que abrir tu WhatsApp Business al menos una vez cada 13 días. Si no, WhatsApp desconecta vos automáticamente. Es una regla de WhatsApp, no nuestra.",
-   "You need to open your WhatsApp Business at least once every 13 days. Otherwise, WhatsApp disconnects VOS automatically. It’s WhatsApp’s rule, not ours.",
-   "Você precisa abrir seu WhatsApp Business pelo menos uma vez a cada 13 dias. Se não, o WhatsApp desconecta o VOS automaticamente. É uma regra do WhatsApp, não nossa."
+   "tenés que abrir tu WhatsApp Business al menos una vez cada 13 días. Si no, WhatsApp desconecta vos automáticamente. Es una regla de WhatsApp, no nuestra.",
+   "you need to open your WhatsApp Business at least once every 13 days. Otherwise, WhatsApp disconnects VOS automatically. It’s WhatsApp’s rule, not ours.",
+   "você precisa abrir seu WhatsApp Business pelo menos uma vez a cada 13 dias. Se não, o WhatsApp desconecta o VOS automaticamente. É uma regra do WhatsApp, não nossa."
   ],
   [
    "¿Dudas? Escribinos antes de conectar y te lo explicamos sin vueltas.",
@@ -588,13 +599,13 @@
   ],
   [
    "Privacidad",
-   "Privacy",
-   "Privacidade"
+   "Privacy (in Spanish)",
+   "Privacidade (em espanhol)"
   ],
   [
    "Términos",
-   "Terms",
-   "Termos"
+   "Terms (in Spanish)",
+   "Termos (em espanhol)"
   ],
   [
    "Escribinos por WhatsApp",
@@ -619,9 +630,9 @@
    "'Esse número não parece válido. Confira ou deixe em branco.'"
   ],
   [
-   "'Uy, algo falló. Probá de nuevo.'",
-   "'Oops, something went wrong. Please try again.'",
-   "'Ops, algo deu errado. Tente de novo.'"
+   "'Uy, algo falló. Probá de nuevo o escribinos por WhatsApp al +54 9 11 7653-9950.'",
+   "'Oops, something went wrong. Please try again, or message us on WhatsApp at +54 9 11 7653-9950.'",
+   "'Ops, algo deu errado. Tente de novo ou fale com a gente no WhatsApp: +54 9 11 7653-9950.'"
   ],
   [
    "var LABEL = 'Pedir una demo';",
@@ -653,5 +664,17 @@
    "ogd": "Atende seu WhatsApp com os dados de cada projeto, pré-qualifica cada interessado e passa o pedido de visita para sua equipe.",
    "wa": "Olá, quero saber mais sobre o VOS para minha incorporadora."
   }
- }
+ },
+ "datos_estructurados": [
+  [
+   "Asistente de WhatsApp para desarrolladoras inmobiliarias: atiende con los datos de cada proyecto, precalifica interesados y pasa los pedidos de visita al equipo. Un producto de Actavia.",
+   "WhatsApp assistant for real estate developers: it answers with each project’s details, pre-qualifies prospects and passes site-visit requests to the team. An Actavia product.",
+   "Assistente de WhatsApp para incorporadoras imobiliárias: atende com os dados de cada projeto, pré-qualifica interessados e passa os pedidos de visita para a equipe. Um produto da Actavia."
+  ],
+  [
+   "Atiende el WhatsApp de una desarrolladora inmobiliaria con los datos de cada proyecto, precalifica a cada interesado y registra los pedidos de visita a obra o showroom.",
+   "Answers a real estate developer’s WhatsApp with each project’s details, pre-qualifies every prospect and records requests to visit the site or showroom.",
+   "Atende o WhatsApp de uma incorporadora imobiliária com os dados de cada projeto, pré-qualifica cada interessado e registra os pedidos de visita à obra ou ao showroom."
+  ]
+ ]
 }

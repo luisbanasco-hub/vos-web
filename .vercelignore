@@ -1,3 +1,8 @@
-# Verificación local (node test/page.test.mjs). No es parte del sitio: sin esto
-# quedaría publicada en vos.chat/test/page.test.mjs.
+# Lo que no es parte del sitio. Vercel publica el repo tal cual (no hay paso de
+# build), así que sin esto cada archivo queda en vos.chat/<ruta>.
 test/
+src/
+build.mjs
+CNAME
+README.md
+.github/

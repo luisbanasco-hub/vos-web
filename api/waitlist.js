@@ -20,17 +20,15 @@
  *     Esto es la primera linea, no la ultima.
  *   - El limite por IP es EN MEMORIA y por instancia. Vercel levanta varias
  *     instancias en paralelo, asi que frena rafagas que caen en la misma
- *     instancia, no un ataque distribuido. Un limite de verdad necesita estado
- *     compartido (el propio Supabase). Se eligio igual porque es lo que se
- *     puede hacer en este repo y corta el caso comun: un script pegandole al
- *     formulario.
+ *     instancia, no un ataque distribuido. El cupo de verdad lo lleva la base,
+ *     por visitante: ver `cabecerasDelVisitante`.
  *
  * No se agrego chequeo de `Origin`: un atacante con curl no manda `Origin` y
  * pasaria igual, y una allowlist de origenes rompe los deploys de preview. El
  * limite y la validacion cubren mas por menos riesgo.
  */
 
-const { createHash, randomBytes } = require('node:crypto');
+const { createHash, createHmac, randomBytes } = require('node:crypto');
 
 // Mismo patron que `ENGINE` en api/page.js: variable de entorno primero, valor
 // publico como respaldo para que el formulario no dependa de configurar nada.
@@ -41,11 +39,15 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://nqjtrwijfoyuqrkeelve.s
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY
   || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xanRyd2lqZm95dXFya2VlbHZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzNTQ5NjYsImV4cCI6MjA5ODkzMDk2Nn0.Rx7JOibEeQnao0xV5jeLJFATid18dVam-3guqvH8Og8';
 
-const RPC_TIMEOUT_MS = 8000;
+// Quien manda el formulario espera las dos, una atras de la otra: 9 s como mucho.
+const RPC_TIMEOUT_MS = 6000;
+const AVISO_TIMEOUT_MS = 3000;
 const MAX_BODY_BYTES = 4 * 1024;
 
 // ── Limite por IP ────────────────────────────────────────────────────────────
 //
+// Corta rafagas, por instancia: vive en memoria, no sobrevive a un arranque en
+// frio y no se comparte. El cupo real lo lleva la base (0103 de vos-app).
 // Ventana fija. 6 altas por IP cada 10 minutos: anotarse es algo que una
 // persona hace UNA vez, y 6 deja lugar a una oficina o un evento detras de un
 // mismo NAT sin que nadie quede afuera. Cuando el limite corta queda una linea
@@ -104,6 +106,22 @@ function rateLimit(ip, now) {
   return { allowed: true, retryAfterS: 0 };
 }
 
+/**
+ * Quien es el visitante, para la base. Ella ve la IP de salida de Vercel, la misma
+ * para todos: sin esto su freno corta a la sexta persona de la hora. Le cree a
+ * `x-vos-visitante` solo porque viene con la clave (migracion 0103 de vos-app). La
+ * IP no viaja: va un derivado que sin la clave no se puede deshacer. Sin la variable
+ * no se manda nada y la base frena por la IP que ve, como antes.
+ */
+function cabecerasDelVisitante(ip) {
+  const clave = process.env.WAITLIST_CLAVE || '';
+  if (!clave || ip === 'desconocida') return {};
+  return {
+    'x-vos-clave': clave,
+    'x-vos-visitante': createHmac('sha256', clave).update(ip).digest('hex').slice(0, 32),
+  };
+}
+
 // ── Validacion ───────────────────────────────────────────────────────────────
 
 // El mismo regex que ya usaba el cliente, mas el tope de 254 de la RFC 5321. No
@@ -137,6 +155,34 @@ function logEvent(fields) {
     console.error(JSON.stringify({ evt: 'vos-web.waitlist', ...fields }));
   } catch {
     // Loguear no puede tumbar la respuesta.
+  }
+}
+
+/**
+ * Le avisa al equipo por correo que alguien se anoto. Si la base no pudo guardarlo,
+ * este correo es lo unico que queda de esa persona: por eso lleva el dato. Sin las
+ * variables no manda nada. Nunca lanza; devuelve si salio.
+ */
+async function avisar({ email, phone, falla = null }) {
+  const clave = process.env.RESEND_API_KEY;
+  const para = process.env.WAITLIST_AVISO_TO;
+  if (!clave || !para) return false;
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      signal: AbortSignal.timeout(AVISO_TIMEOUT_MS),
+      headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.WAITLIST_AVISO_FROM || 'vos.chat <website@actavia.tech>',
+        to: [para],
+        subject: falla ? 'vos.chat: pidieron una demo y la base no lo guardó' : 'vos.chat: pidieron una demo',
+        text: [`Correo: ${email}`, `WhatsApp: ${phone || 'no dejó'}`,
+          falla ? `La base falló (${falla}): este correo es el único registro.` : 'Quedó en la lista de espera.'].join('\n'),
+      }),
+    });
+    return r.ok;
+  } catch {
+    return false;
   }
 }
 
@@ -212,6 +258,14 @@ module.exports = async (req, res) => {
     return json(res, 400, { ok: false, error: 'telefono' });
   }
 
+  // La base no lo guardo. Si el aviso sale, el equipo tiene el dato y «Listo» es
+  // verdad; si tampoco sale, error a la vista.
+  const sinBase = async (campos) => {
+    const rescatada = await avisar({ email, phone: phoneRaw, falla: campos.reason });
+    logEvent({ result: rescatada ? 'rescatada' : 'error', ...campos, ip: tag });
+    return rescatada ? json(res, 200, { ok: true }) : json(res, 502, { ok: false, error: 'rpc' });
+  };
+
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), RPC_TIMEOUT_MS);
   try {
@@ -222,19 +276,31 @@ module.exports = async (req, res) => {
         'Content-Type': 'application/json',
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        ...cabecerasDelVisitante(ip),
       },
       // `p_source` lo pone el SERVIDOR. Antes lo mandaba el cliente, asi que
       // cualquiera podia inventar la procedencia de un alta.
       body: JSON.stringify({ p_email: email, p_source: 'website', p_phone: phoneRaw || null }),
     });
     if (!r.ok) {
-      logEvent({ result: 'error', reason: 'rpc', status: r.status, ip: tag });
-      return json(res, 502, { ok: false, error: 'rpc' });
+      // La base dice por que rechazo: PostgREST contesta 400 con el mensaje del RAISE.
+      const motivo = r.status === 400 ? (await r.json().catch(() => null))?.message : null;
+      if (motivo === 'rate_limited') {
+        logEvent({ result: 'rechazado', reason: 'limite_base', ip: tag });
+        res.setHeader('Retry-After', String(3600 - (Math.floor(now / 1000) % 3600))); // el balde cambia con la hora
+        return json(res, 429, { ok: false, error: 'limite' });
+      }
+      if (motivo === 'invalid_email') {
+        logEvent({ result: 'rechazado', reason: 'email_base', ip: tag });
+        return json(res, 400, { ok: false, error: 'email' });
+      }
+      return await sinBase({ reason: 'rpc', status: r.status });
     }
+    const aviso = await avisar({ email, phone: phoneRaw });
+    logEvent({ result: 'ok', aviso, ip: tag });
     return json(res, 200, { ok: true });
   } catch (err) {
-    logEvent({ result: 'error', reason: 'red', err: err && err.name ? err.name : 'Error', ip: tag });
-    return json(res, 502, { ok: false, error: 'rpc' });
+    return await sinBase({ reason: 'red', err: err && err.name ? err.name : 'Error' });
   } finally {
     clearTimeout(timer);
   }

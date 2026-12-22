@@ -22,12 +22,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://vos.chat/#org","name":"VOS","url":"https://vos.chat/","logo":"https://vos.chat/og.png","email":"contact@actavia.tech","description":"Asistente de WhatsApp para desarrolladoras inmobiliarias: atiende con los datos de cada proyecto, precalifica interesados y pasa los pedidos de visita al equipo. Un producto de Actavia.","parentOrganization":{"@type":"Organization","@id":"https://actavia.tech/#org","name":"Actavia LLC","url":"https://actavia.tech"},"areaServed":["AR","UY","Latin America"],"telephone":"+5491176539950"},{"@type":"WebSite","@id":"https://vos.chat/#site","url":"https://vos.chat/","name":"vos","inLanguage":"es","publisher":{"@id":"https://vos.chat/#org"}},{"@type":"SoftwareApplication","@id":"https://vos.chat/#app","name":"VOS","applicationCategory":"BusinessApplication","operatingSystem":"Web, WhatsApp","description":"Atiende el WhatsApp de una desarrolladora inmobiliaria con los datos de cada proyecto, precalifica a cada interesado y registra los pedidos de visita a obra o showroom.","provider":{"@id":"https://vos.chat/#org"},"url":"https://vos.chat/"},{"@type":"Organization","@id":"https://actavia.tech/#org","name":"Actavia LLC","url":"https://actavia.tech","brand":[{"@type":"Brand","name":"VOS","url":"https://vos.chat"},{"@type":"Brand","name":"BloqueRaíz","url":"https://bloqueraiz.com"},{"@type":"Brand","name":"Avala","url":"https://avala.rent"}]}]}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%2312302A'/%3E%3Ctext x='7' y='27' font-family='Arial,sans-serif' font-weight='900' font-size='20' fill='%23F6F3EC'%3Ev%3C/text%3E%3Ccircle cx='28' cy='25' r='3.4' fill='%238CCBA6'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face{font-family:'Archivo';font-weight:500 800;font-display:swap;src:url(/fonts/archivo-latin-v25.woff2) format('woff2')}
+  @font-face{font-family:'DM Sans';font-weight:400 700;font-display:swap;src:url(/fonts/dm-sans-latin-v17.woff2) format('woff2')}
   :root{
-    --hondo:#12302A;--hondo2:#1B3D35;--senal:#8CCBA6;--senal-texto:#2F7556;
+    --hondo:#12302A;--hondo2:#1B3D35;--senal:#8CCBA6;--senal-texto:#2c6e51;
     --crema:#F6F3EC;--arena:#ECE7DB;--linea:#DDD7C9;--tinta:#1C221F;--gris:#4A544F;--gris2:#5C6660;
     --sobre-hondo:#DCE5DF;--borde-hondo:#4C6A60
   }
@@ -168,8 +168,9 @@
   /* Honeypot: fuera de la vista de todos, sin ocupar lugar y sin animarse.
      No se usa [hidden] ni display:none porque hay bots que saltean justo eso. */
   .hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
-  .phonehint{font-size:13.5px;color:#B9C7BF;margin:-2px 2px 0}
+  .phonehint{font-size:13.5px;line-height:1.5;color:#B9C7BF;margin:-2px 2px 0}
   .done{display:flex;flex-direction:column;gap:8px;padding:24px 22px;border-radius:16px;background:var(--hondo2);border:1px solid var(--borde-hondo);animation:rise .5s ease both}
+  .done:focus{outline:none}
   @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   .donetitle{font-family:'Archivo',sans-serif;font-weight:800;font-size:21px;line-height:1.2;color:var(--senal)}
   .donesub{font-size:15px;line-height:1.5;color:var(--sobre-hondo)}
@@ -177,8 +178,8 @@
 
   /* ============ PIE ============ */
   .foot{padding:28px 0 36px;font-size:14px;line-height:1.6;color:#B9C7BF;background:var(--hondo);border-top:1px solid #2A4A42}
-  .foot a{color:var(--sobre-hondo);text-decoration:none}
-  .foot a:hover{text-decoration:underline}
+  .foot a{color:var(--sobre-hondo);display:inline-flex;align-items:center;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+  .foot a:hover{color:#fff}
   .foot-line{margin:0 0 6px}
   .foot-line:last-child{margin-bottom:0}
 
@@ -215,6 +216,9 @@
   .doc-cta .btn{margin-top:6px;color:#0B1F1A;text-decoration:none}
   .doc .aviso{font-size:14.5px;color:var(--gris2);font-style:italic}
   .wa-float{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:50;width:58px;height:58px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.22);transition:transform .15s;text-decoration:none}.wa-float:hover{transform:scale(1.06)}.wa-float:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px #1C221F}@media print{.wa-float{display:none}}
+  @media(max-width:760px){.foot{padding-bottom:100px}} /* lugar para el botón de WhatsApp */
+  /* Va último: más arriba, el scroll-behavior de html le gana por orden. */
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -296,7 +300,7 @@
     <div>
       <p class="eyebrow">Un cerebro, tres canales</p>
       <h2 class="stitle">Cargás el proyecto una vez. Responde igual en todos lados.</h2>
-      <p class="sdesc">Tipologías, etapas y textos aprobados viven en un solo lugar. Cuando algo cambia, cambia para todos los canales a la vez. Y si operás en más de un país, cada uno puede tener su propio número.</p>
+      <p class="sdesc">Las tipologías y la etapa de cada proyecto viven en un solo lugar. Cuando algo cambia, cambia para todos los canales a la vez. Y si operás en más de un país, cada uno puede tener su propio número.</p>
     </div>
     <div class="channels">
       <div class="channel"><b>WhatsApp</b><span class="on">Activo</span></div>
@@ -319,11 +323,11 @@
       </div>
       <div class="rule">
         <h3>Respeta la etapa de cada proyecto</h3>
-        <p>Informativo, oferta en preparación o venta de unidades: lo que puede decir cambia según la etapa que marques.</p>
+        <p>Informativo, oferta en preparación o venta de unidades: lo que puede decir cambia según la etapa. La etapa la cambia nuestro equipo cuando nos pasás el documento que la respalda.</p>
       </div>
       <div class="rule">
-        <h3>Textos que aprueba tu equipo</h3>
-        <p>Las frases sensibles salen de un texto aprobado por tu desarrolladora, no de la improvisación del modelo.</p>
+        <h3>Una revisión antes de enviar</h3>
+        <p>Mientras el proyecto no esté a la venta, si una respuesta habla de montos, de cupos o invita a invertir, una revisión automática la frena y manda un texto fijo en su lugar.</p>
       </div>
     </div>
   </div>
@@ -358,18 +362,18 @@
 <section id="precio">
   <div class="container">
     <p class="eyebrow">Precio</p>
-    <h2 class="stitle">Pagás por lo que usás.</h2>
+    <h2 class="stitle">Un plan mensual y un adicional por uso.</h2>
     <p class="sdesc">Estamos arrancando con las primeras desarrolladoras, y el precio final lo fijamos con lo que aprendamos ahí, no antes. Lo que ya está decidido es cómo funciona:</p>
     <div class="price-card">
       <div class="pname">Plan vos</div>
-      <p class="pbody"><strong>Se cobra por uso.</strong> Sin contratos largos ni permanencia: cancelás cuando quieras.</p>
+      <p class="pbody"><strong>El plan mensual incluye una cantidad de conversaciones.</strong> Si te pasás, se suma un adicional por cada conversación de más. Sin contratos largos ni permanencia: cancelás cuando quieras.</p>
       <p class="pbody"><strong>Lo que atiende tu equipo desde el celular no cuesta nada.</strong> vos cubre lo que ustedes no llegan a atender.</p>
       <p class="pbody"><strong>El precio lo ves antes de pagar un peso.</strong> Pedir una demo no te compromete a nada.</p>
       <ul class="plist">
         <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 13.4 4.6 10l-1.4 1.4L8 16.2 17 7.2l-1.4-1.4z"/></svg>Todos tus proyectos en un mismo asistente</li>
         <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 13.4 4.6 10l-1.4 1.4L8 16.2 17 7.2l-1.4-1.4z"/></svg>Fichas de interesados por WhatsApp y email</li>
         <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 13.4 4.6 10l-1.4 1.4L8 16.2 17 7.2l-1.4-1.4z"/></svg>Tu número de siempre, tu WhatsApp de siempre</li>
-        <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 13.4 4.6 10l-1.4 1.4L8 16.2 17 7.2l-1.4-1.4z"/></svg>Textos sensibles aprobados por tu equipo</li>
+        <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 13.4 4.6 10l-1.4 1.4L8 16.2 17 7.2l-1.4-1.4z"/></svg>Revisión automática de las respuestas sobre inversión</li>
         <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 13.4 4.6 10l-1.4 1.4L8 16.2 17 7.2l-1.4-1.4z"/></svg>Tus datos, siempre tuyos</li>
       </ul>
       <a class="btn btn-hondo" href="#anotarme">Pedir una demo</a>
@@ -394,13 +398,13 @@
 <section class="arena" id="familia">
   <div class="container">
     <p class="eyebrow">La familia Actavia</p>
-    <h2 class="stitle">Del pozo al alquiler: tres productos que funcionan solos o juntos.</h2>
-    <p class="sdesc">VOS, BloqueRaíz y Avala los desarrolla Actavia. Cada uno resuelve una etapa de un proyecto inmobiliario: podés usar uno, dos o los tres.</p>
+    <h2 class="stitle">Del pozo al alquiler: tres productos, uno para cada etapa.</h2>
+    <p class="sdesc">VOS, BloqueRaíz y Avala los desarrolla Actavia. Hoy podés usar VOS. BloqueRaíz está completo en la red de pruebas y Avala, en prelanzamiento.</p>
     <div class="grid3 fam">
       <div class="card">
-        <span class="rol">Financiar</span>
+        <span class="rol">Financiar · Completo en la red de pruebas</span>
         <h3>BloqueRaíz</h3>
-        <p>Tokenización de proyectos en pozo, en obra o terminados: el fideicomiso del desarrollador vende partes a inversores verificados, sin deuda.</p>
+        <p>Tokenización de proyectos en pozo, en obra o terminados: el fideicomiso del desarrollador vende partes a inversores verificados, sin deuda. Antes de operar con dinero real faltan la auditoría externa y el encuadre legal de cada proyecto.</p>
         <a href="https://bloqueraiz.com" rel="noopener">bloqueraiz.com</a>
       </div>
       <div class="card aca">
@@ -409,13 +413,13 @@
         <p>Un asistente que atiende WhatsApp con los datos de cada proyecto, precalifica a cada interesado y le pasa la ficha al equipo comercial.</p>
       </div>
       <div class="card">
-        <span class="rol">Alquilar</span>
+        <span class="rol">Alquilar · Prelanzamiento</span>
         <h3>Avala</h3>
         <p>La garantía de alquiler que se ejecuta sola: el respaldo queda bloqueado en un contrato público, a nombre del inquilino, sin garante propietario.</p>
         <a href="https://avala.rent" rel="noopener">avala.rent</a>
       </div>
     </div>
-    <p class="juntos">Juntos: la desarrolladora financia la obra con BloqueRaíz, atiende a sus interesados con VOS y, cuando las unidades se alquilan, Avala resuelve la garantía y el cobro.</p>
+    <p class="juntos">La idea, cuando los tres estén en marcha: la desarrolladora financia la obra con BloqueRaíz, atiende a sus interesados con VOS y, cuando las unidades se alquilan, Avala resuelve la garantía y el cobro.</p>
   </div>
 </section>
 
@@ -440,9 +444,10 @@
         </div>
         <div class="phonehint">Dejanos tu número si preferís que te llamemos en vez de escribirte.</div>
         <button class="btn btn-senal" id="submit" type="submit">Pedir una demo</button>
+        <p class="phonehint">Usamos estos datos solo para contactarte por tu pedido. <a href="/privacidad" hreflang="es">Política de privacidad</a>.</p>
       </form>
-      <div class="err" id="err" hidden>Uy, algo falló. Probá de nuevo.</div>
-      <div class="done" id="done" hidden>
+      <div class="err" id="err" role="alert" hidden>Uy, algo falló. Probá de nuevo o escribinos por WhatsApp al +54 9 11 7653-9950.</div>
+      <div class="done" id="done" role="status" tabindex="-1" hidden>
         <div class="donetitle">Listo. Te escribimos pronto.</div>
         <div class="donesub">Gracias. Coordinamos la demo con uno de tus proyectos.</div>
       </div>
@@ -464,7 +469,7 @@
       <li><b>Grupos y llamadas:</b> siguen funcionando normal en tu app, pero vos no participa.</li>
       <li><b>WhatsApp para Windows:</b> no compatible.</li>
     </ul>
-    <p class="modal-cond"><b>Y una condición importante:</b><br>Tenés que abrir tu WhatsApp Business al menos una vez cada 13 días. Si no, WhatsApp desconecta vos automáticamente. Es una regla de WhatsApp, no nuestra.</p>
+    <p class="modal-cond"><b>Y una condición importante:</b><br>tenés que abrir tu WhatsApp Business al menos una vez cada 13 días. Si no, WhatsApp desconecta vos automáticamente. Es una regla de WhatsApp, no nuestra.</p>
     <p class="modal-foot">¿Dudas? Escribinos antes de conectar y te lo explicamos sin vueltas.</p>
   </div>
 </div>
@@ -504,13 +509,28 @@
       limite: 'Probaste varias veces seguidas. Esperá unos minutos y volvé a intentar.',
       email: 'Ese email no parece válido. Revisalo y probá de nuevo.',
       telefono: 'Ese número no parece válido. Revisalo, o dejalo vacío.',
-      generico: 'Uy, algo falló. Probá de nuevo.'
+      generico: 'Uy, algo falló. Probá de nuevo o escribinos por WhatsApp al +54 9 11 7653-9950.'
     };
     var LABEL = 'Pedir una demo';
 
     function fallar(clave) {
       errEl.textContent = MSG[clave] || MSG.generico;
       errEl.hidden = false;
+      var campo = clave === 'email' ? input : clave === 'telefono' ? phoneInput : null;
+      if (campo) {
+        campo.setAttribute('aria-invalid', 'true');
+        campo.setAttribute('aria-describedby', 'err');
+        campo.focus();
+      }
+    }
+    // El aria-describedby se pone y se saca: fijo en el HTML, el navegador le lee
+    // el texto de #err al campo aunque no haya ningún error.
+    function limpiar() {
+      errEl.hidden = true;
+      [input, phoneInput].forEach(function (c) {
+        c.removeAttribute('aria-invalid');
+        c.removeAttribute('aria-describedby');
+      });
     }
     function habilitar() {
       busy = false;
@@ -521,8 +541,8 @@
     }
 
     var busy = false;
-    input.addEventListener('input', function () { errEl.hidden = true; });
-    phoneInput.addEventListener('input', function () { errEl.hidden = true; });
+    input.addEventListener('input', limpiar);
+    phoneInput.addEventListener('input', limpiar);
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -533,7 +553,7 @@
       if (phone && !PHONE_RE.test(phone.replace(/[\s\-.()]/g, ''))) { fallar('telefono'); return; }
 
       busy = true;
-      errEl.hidden = true;
+      limpiar();
       btn.disabled = true;
       input.disabled = true;
       phoneInput.disabled = true;
@@ -552,15 +572,16 @@
           form.hidden = true;
           errEl.hidden = true;
           doneEl.hidden = false;
+          doneEl.focus();
           return;
         }
         return res.json().catch(function () { return {}; }).then(function (data) {
+          habilitar(); // antes: un campo deshabilitado no toma el foco
           fallar(data && data.error);
-          habilitar();
         });
       }).catch(function () {
-        fallar('generico');
         habilitar();
+        fallar('generico');
       });
     });
   })();
@@ -573,7 +594,11 @@
     if (!openBtn || !modal || !closeBtn) return;
     var lastFocus = null;
 
-    function onKey(e) { if (e.key === 'Escape' || e.key === 'Esc') close(); }
+    function onKey(e) {
+      if (e.key === 'Escape' || e.key === 'Esc') close();
+      // «Cerrar» es el único control del diálogo: el foco se queda ahí.
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    }
     function open() {
       lastFocus = document.activeElement;
       modal.hidden = false;

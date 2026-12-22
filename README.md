@@ -10,8 +10,12 @@ node test/waitlist.test.mjs
 ```
 
 Sin dependencias, sin `npm install` y **sin red**: el motor y Supabase son
-`fetch` stubbeados. Salen con código 1 si algo falla, así que sirven igual desde
-un hook o desde CI el día que exista.
+`fetch` stubbeados. Salen con código 1 si algo falla. GitHub las corre en cada PR
+y en cada push a `main` (`.github/workflows/pruebas.yml`).
+
+`en.html`, `pt.html`, los artículos y `sitemap.xml` se generan: se edita
+`index.html` o `src/`, nunca lo generado. Antes de commitear, `node build.mjs`; las
+pruebas fallan si te lo olvidaste.
 
 `page.test.mjs` cubre `api/page.js` y la configuración del sitio: la allowlist
 de esquemas en los `href` **y en el JSON-LD**, el manejo de errores del handler
@@ -51,3 +55,15 @@ es decir, rompería el structured data, que es la razón por la que esa función
 existe. El orden de aplicación entre `vercel.json` y `res.setHeader` no se puede
 medir sin desplegar, así que los `source` se enumeran. Si se agrega una página
 estática nueva, hay que sumarla a esa lista.
+
+### Las tipografías son archivos nuestros
+
+`fonts/` tiene Archivo y DM Sans (variables, subconjunto latino, licencia OFL al
+lado). Se guardan en caché un año: una versión nueva va con otro nombre de archivo.
+
+### Página estática nueva = reservar su slug en los dos repos
+
+Las páginas de los negocios viven en `vos.chat/<slug>`, y el slug lo asigna el motor.
+Una página estática nueva se suma a `RESERVED_SLUGS` de `api/page.js` **y** de
+`vos-app/src/business-page.js`: si falta el segundo, un negocio puede recibir ese
+nombre y su enlace no abre nunca.

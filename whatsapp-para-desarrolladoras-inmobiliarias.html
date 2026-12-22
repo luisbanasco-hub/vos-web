@@ -18,12 +18,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://vos.chat/#org","name":"VOS","url":"https://vos.chat/","logo":"https://vos.chat/og.png","email":"contact@actavia.tech","telephone":"+5491176539950","parentOrganization":{"@type":"Organization","@id":"https://actavia.tech/#org","name":"Actavia LLC","url":"https://actavia.tech"}},{"@type":"Article","@id":"https://vos.chat/whatsapp-para-desarrolladoras-inmobiliarias#article","headline":"WhatsApp para desarrolladoras inmobiliarias: cómo atender a cada interesado","description":"Cómo usar WhatsApp para atender interesados en proyectos inmobiliarios: qué preguntan, qué se pierde fuera de horario, respuestas rápidas vs. asistente con IA y qué tiene que saber un asistente para una desarrolladora.","inLanguage":"es","datePublished":"2026-11-18","dateModified":"2026-11-18","author":{"@id":"https://vos.chat/#org"},"publisher":{"@id":"https://vos.chat/#org"},"mainEntityOfPage":"https://vos.chat/whatsapp-para-desarrolladoras-inmobiliarias","image":"https://vos.chat/og.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"vos","item":"https://vos.chat/"},{"@type":"ListItem","position":2,"name":"WhatsApp para desarrolladoras inmobiliarias: cómo atender a cada interesado","item":"https://vos.chat/whatsapp-para-desarrolladoras-inmobiliarias"}]},{"@type":"FAQPage","@id":"https://vos.chat/whatsapp-para-desarrolladoras-inmobiliarias#faq","inLanguage":"es","mainEntity":[{"@type":"Question","name":"¿Un asistente de WhatsApp puede atender varios proyectos a la vez?","acceptedAnswer":{"@type":"Answer","text":"Sí, si cada proyecto tiene sus datos cargados por separado. El asistente tiene que reconocer de qué proyecto le hablan y preguntar cuando no está claro."}},{"@type":"Question","name":"¿Tengo que cambiar el número de WhatsApp de la desarrolladora?","acceptedAnswer":{"@type":"Answer","text":"No necesariamente. Con la coexistencia de WhatsApp Business, el asistente puede atender en el mismo número mientras tu equipo sigue usando la app en el celular."}},{"@type":"Question","name":"¿El asistente puede dar precios?","acceptedAnswer":{"@type":"Answer","text":"Depende de la etapa comercial del proyecto y de lo que decida la desarrolladora. En etapas informativas o de oferta en preparación, lo prudente es no dar montos ni condiciones y derivar al equipo."}},{"@type":"Question","name":"¿Qué pasa si el interesado quiere hablar con una persona?","acceptedAnswer":{"@type":"Answer","text":"El asistente tiene que derivarlo al equipo y avisar por WhatsApp o email a quien corresponda. Si alguien del equipo entra a la conversación, el asistente deja de responder."}},{"@type":"Question","name":"¿Sirve un chatbot con respuestas fijas?","acceptedAnswer":{"@type":"Answer","text":"Sirve para avisar horarios o dar un dato fijo, pero no entiende preguntas abiertas ni distingue entre proyectos. Para consultas reales, hace falta un asistente conectado a los datos de cada proyecto."}}]}]}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%2312302A'/%3E%3Ctext x='7' y='27' font-family='Arial,sans-serif' font-weight='900' font-size='20' fill='%23F6F3EC'%3Ev%3C/text%3E%3Ccircle cx='28' cy='25' r='3.4' fill='%238CCBA6'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face{font-family:'Archivo';font-weight:500 800;font-display:swap;src:url(/fonts/archivo-latin-v25.woff2) format('woff2')}
+  @font-face{font-family:'DM Sans';font-weight:400 700;font-display:swap;src:url(/fonts/dm-sans-latin-v17.woff2) format('woff2')}
   :root{
-    --hondo:#12302A;--hondo2:#1B3D35;--senal:#8CCBA6;--senal-texto:#2F7556;
+    --hondo:#12302A;--hondo2:#1B3D35;--senal:#8CCBA6;--senal-texto:#2c6e51;
     --crema:#F6F3EC;--arena:#ECE7DB;--linea:#DDD7C9;--tinta:#1C221F;--gris:#4A544F;--gris2:#5C6660;
     --sobre-hondo:#DCE5DF;--borde-hondo:#4C6A60
   }
@@ -164,8 +164,9 @@
   /* Honeypot: fuera de la vista de todos, sin ocupar lugar y sin animarse.
      No se usa [hidden] ni display:none porque hay bots que saltean justo eso. */
   .hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
-  .phonehint{font-size:13.5px;color:#B9C7BF;margin:-2px 2px 0}
+  .phonehint{font-size:13.5px;line-height:1.5;color:#B9C7BF;margin:-2px 2px 0}
   .done{display:flex;flex-direction:column;gap:8px;padding:24px 22px;border-radius:16px;background:var(--hondo2);border:1px solid var(--borde-hondo);animation:rise .5s ease both}
+  .done:focus{outline:none}
   @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   .donetitle{font-family:'Archivo',sans-serif;font-weight:800;font-size:21px;line-height:1.2;color:var(--senal)}
   .donesub{font-size:15px;line-height:1.5;color:var(--sobre-hondo)}
@@ -173,8 +174,8 @@
 
   /* ============ PIE ============ */
   .foot{padding:28px 0 36px;font-size:14px;line-height:1.6;color:#B9C7BF;background:var(--hondo);border-top:1px solid #2A4A42}
-  .foot a{color:var(--sobre-hondo);text-decoration:none}
-  .foot a:hover{text-decoration:underline}
+  .foot a{color:var(--sobre-hondo);display:inline-flex;align-items:center;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+  .foot a:hover{color:#fff}
   .foot-line{margin:0 0 6px}
   .foot-line:last-child{margin-bottom:0}
 
@@ -211,6 +212,9 @@
   .doc-cta .btn{margin-top:6px;color:#0B1F1A;text-decoration:none}
   .doc .aviso{font-size:14.5px;color:var(--gris2);font-style:italic}
   .wa-float{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:50;width:58px;height:58px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.22);transition:transform .15s;text-decoration:none}.wa-float:hover{transform:scale(1.06)}.wa-float:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px #1C221F}@media print{.wa-float{display:none}}
+  @media(max-width:760px){.foot{padding-bottom:100px}} /* lugar para el botón de WhatsApp */
+  /* Va último: más arriba, el scroll-behavior de html le gana por orden. */
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
