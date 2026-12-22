@@ -608,6 +608,21 @@ section('CACHÉ · con tope y con vencimiento (H6)');
 }
 
 // ══════════════════════════════════════════════════════════════
+section('LO QUE DECIMOS · la portada no promete lo que no existe');
+// ══════════════════════════════════════════════════════════════
+// No es cuidar el estilo: cada una de estas frases estuvo publicada y era falsa.
+{
+  const portadas = ['index.html', 'en.html', 'pt.html'].map((f) => [f, readFileSync(join(ROOT, f), 'utf8')]);
+  // Los textos de cada etapa son fijos y nuestros (vos-app/src/offer-modes.js): no
+  // hay dónde cargar uno aprobado por el cliente.
+  for (const [f, html] of portadas) {
+    check(!/aprueb|aprob|approv|aprov/i.test(html), `${f}: no dice que la desarrolladora aprueba los textos`);
+  }
+  const pozo = readFileSync(join(ROOT, 'proyecto-en-pozo-consultas-whatsapp.html'), 'utf8');
+  check(!/los aprueba la desarrolladora|que aprueba tu equipo|textos aprobados para/i.test(pozo), 'la guía de pozo tampoco: queda sólo el consejo general');
+}
+
+// ══════════════════════════════════════════════════════════════
 section('REPO · ningún binario grande nuevo (H7)');
 // ══════════════════════════════════════════════════════════════
 // El video de 5,37 MB se deja donde está: no hay Git LFS, ni Vercel Blob, ni

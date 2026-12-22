@@ -167,9 +167,9 @@
    "Você cadastra o projeto uma vez. Ele responde igual em todos os lugares."
   ],
   [
-   "Tipologías, etapas y textos aprobados viven en un solo lugar. Cuando algo cambia, cambia para todos los canales a la vez. Y si operás en más de un país, cada uno puede tener su propio número.",
-   "Unit types, stages and approved texts live in one place. When something changes, it changes for every channel at once. And if you operate in more than one country, each can have its own number.",
-   "Tipologias, etapas e textos aprovados ficam em um só lugar. Quando algo muda, muda em todos os canais ao mesmo tempo. E se você opera em mais de um país, cada um pode ter seu próprio número."
+   "Las tipologías y la etapa de cada proyecto viven en un solo lugar. Cuando algo cambia, cambia para todos los canales a la vez. Y si operás en más de un país, cada uno puede tener su propio número.",
+   "Each project’s unit types and stage live in one place. When something changes, it changes for every channel at once. And if you operate in more than one country, each can have its own number.",
+   "As tipologias e a etapa de cada projeto ficam em um só lugar. Quando algo muda, muda em todos os canais ao mesmo tempo. E se você opera em mais de um país, cada um pode ter seu próprio número."
   ],
   [
    "Activo",
@@ -222,19 +222,19 @@
    "Respeita a etapa de cada projeto"
   ],
   [
-   "Informativo, oferta en preparación o venta de unidades: lo que puede decir cambia según la etapa que marques.",
-   "Information only, offering in preparation or units for sale: what it can say changes with the stage you set.",
-   "Informativo, oferta em preparação ou venda de unidades: o que ele pode dizer muda conforme a etapa que você define."
+   "Informativo, oferta en preparación o venta de unidades: lo que puede decir cambia según la etapa. La etapa la cambia nuestro equipo cuando nos pasás el documento que la respalda.",
+   "Information only, offering in preparation or units for sale: what it can say changes with the stage. Our team changes the stage when you send us the document that supports it.",
+   "Informativo, oferta em preparação ou venda de unidades: o que ele pode dizer muda conforme a etapa. Nossa equipe muda a etapa quando você envia o documento que a respalda."
   ],
   [
-   "Textos que aprueba tu equipo",
-   "Texts your team approves",
-   "Textos que sua equipe aprova"
+   "Una revisión antes de enviar",
+   "A check before sending",
+   "Uma revisão antes de enviar"
   ],
   [
-   "Las frases sensibles salen de un texto aprobado por tu desarrolladora, no de la improvisación del modelo.",
-   "Sensitive phrases come from text approved by your company, not from the model improvising.",
-   "As frases sensíveis saem de um texto aprovado pela sua incorporadora, não da improvisação do modelo."
+   "Mientras el proyecto no esté a la venta, si una respuesta habla de montos, de cupos o invita a invertir, una revisión automática la frena y manda un texto fijo en su lugar.",
+   "Until the project is on sale, if a reply mentions amounts or available spots, or invites people to invest, an automatic check stops it and sends a fixed text instead.",
+   "Enquanto o projeto não estiver à venda, se uma resposta falar de valores, de vagas ou convidar a investir, uma revisão automática a barra e envia um texto fixo no lugar."
   ],
   [
    "Tu número, tu WhatsApp",
@@ -362,9 +362,9 @@
    "Seu número de sempre, seu WhatsApp de sempre"
   ],
   [
-   "Textos sensibles aprobados por tu equipo",
-   "Sensitive texts approved by your team",
-   "Textos sensíveis aprovados pela sua equipe"
+   "Revisión automática de las respuestas sobre inversión",
+   "Automatic check on replies about investing",
+   "Revisão automática das respostas sobre investimento"
   ],
   [
    "Tus datos, siempre tuyos",
