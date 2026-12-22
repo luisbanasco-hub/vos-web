@@ -138,6 +138,7 @@ for (const [code, col] of Object.entries(IDIOMAS)) {
   head = cambiar(head, /<meta property="og:locale" content="[^"]*">/, () => `<meta property="og:locale" content="${H.locale}">`, 'og:locale');
   head = cambiar(head, /<link rel="canonical" href="[^"]*">/, () => `<link rel="canonical" href="${SITE}/${code}">`, 'canonical');
   head = cambiar(head, /"inLanguage":"es"/, () => `"inLanguage":"${code}"`, 'inLanguage');
+  for (const fila of I18N.datos_estructurados) head = cambiar(head, new RegExp(reEsc(`"description":"${fila[0]}"`), 'g'), () => `"description":"${fila[col]}"`, fila[0]);
   // Textos de la página
   for (const fila of I18N.textos) {
     const es = fila[0], tr = fila[col];

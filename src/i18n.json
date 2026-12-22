@@ -578,9 +578,9 @@
    "E uma condição importante:"
   ],
   [
-   "Tenés que abrir tu WhatsApp Business al menos una vez cada 13 días. Si no, WhatsApp desconecta vos automáticamente. Es una regla de WhatsApp, no nuestra.",
-   "You need to open your WhatsApp Business at least once every 13 days. Otherwise, WhatsApp disconnects VOS automatically. It’s WhatsApp’s rule, not ours.",
-   "Você precisa abrir seu WhatsApp Business pelo menos uma vez a cada 13 dias. Se não, o WhatsApp desconecta o VOS automaticamente. É uma regra do WhatsApp, não nossa."
+   "tenés que abrir tu WhatsApp Business al menos una vez cada 13 días. Si no, WhatsApp desconecta vos automáticamente. Es una regla de WhatsApp, no nuestra.",
+   "you need to open your WhatsApp Business at least once every 13 days. Otherwise, WhatsApp disconnects VOS automatically. It’s WhatsApp’s rule, not ours.",
+   "você precisa abrir seu WhatsApp Business pelo menos uma vez a cada 13 dias. Se não, o WhatsApp desconecta o VOS automaticamente. É uma regra do WhatsApp, não nossa."
   ],
   [
    "¿Dudas? Escribinos antes de conectar y te lo explicamos sin vueltas.",
@@ -599,13 +599,13 @@
   ],
   [
    "Privacidad",
-   "Privacy",
-   "Privacidade"
+   "Privacy (in Spanish)",
+   "Privacidade (em espanhol)"
   ],
   [
    "Términos",
-   "Terms",
-   "Termos"
+   "Terms (in Spanish)",
+   "Termos (em espanhol)"
   ],
   [
    "Escribinos por WhatsApp",
@@ -664,5 +664,17 @@
    "ogd": "Atende seu WhatsApp com os dados de cada projeto, pré-qualifica cada interessado e passa o pedido de visita para sua equipe.",
    "wa": "Olá, quero saber mais sobre o VOS para minha incorporadora."
   }
- }
+ },
+ "datos_estructurados": [
+  [
+   "Asistente de WhatsApp para desarrolladoras inmobiliarias: atiende con los datos de cada proyecto, precalifica interesados y pasa los pedidos de visita al equipo. Un producto de Actavia.",
+   "WhatsApp assistant for real estate developers: it answers with each project’s details, pre-qualifies prospects and passes site-visit requests to the team. An Actavia product.",
+   "Assistente de WhatsApp para incorporadoras imobiliárias: atende com os dados de cada projeto, pré-qualifica interessados e passa os pedidos de visita para a equipe. Um produto da Actavia."
+  ],
+  [
+   "Atiende el WhatsApp de una desarrolladora inmobiliaria con los datos de cada proyecto, precalifica a cada interesado y registra los pedidos de visita a obra o showroom.",
+   "Answers a real estate developer’s WhatsApp with each project’s details, pre-qualifies every prospect and records requests to visit the site or showroom.",
+   "Atende o WhatsApp de uma incorporadora imobiliária com os dados de cada projeto, pré-qualifica cada interessado e registra os pedidos de visita à obra ou ao showroom."
+  ]
+ ]
 }

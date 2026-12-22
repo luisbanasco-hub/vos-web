@@ -659,6 +659,15 @@ section('LO QUE DECIMOS · la portada no promete lo que no existe');
     check(rol('Avala').endsWith(pre), `${f}: Avala, «${pre}»`);
     check(!viejo.test(html), `${f}: no los ofrece como usables hoy`);
   }
+  for (const [f, otro, aviso] of [['en.html', 'en', '(in Spanish)'], ['pt.html', 'pt', '(em espanhol)']]) {
+    const html = readFileSync(join(ROOT, f), 'utf8');
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const textos = ld['@graph'].map((n) => n.description).filter(Boolean);
+    check(textos.length === 2 && !textos.some((t) => /desarrolladora|interesados/.test(t)), `${f}: los datos estructurados también están traducidos (${otro})`);
+    const legales = [...html.matchAll(/<a href="(?:privacidad\.html|terminos\.html|\/privacidad)"[^>]*>([^<]*)</g)].map((m) => m[1]);
+    check(legales.length === 3 && legales.every((t) => t.endsWith(aviso)), `${f}: avisa que las páginas legales están en español`);
+  }
+  for (const [f, html] of portadas) check(/<\/b><br>[a-zà-ú]/.test(html.match(/<p class="modal-cond">.*/)[0]), `${f}: después de los dos puntos va minúscula`);
   // El plan tiene una base mensual que se cobra aun sin uso (vos-app/src/billing-config.js).
   const PRECIO = {
     'index.html': [/plan mensual incluye una cantidad de conversaciones/, /pagás por lo que usás|se cobra por uso/i],
@@ -676,6 +685,13 @@ section('REPO · lo generado está al día con su fuente');
 {
   const r = spawnSync(process.execPath, ['build.mjs', '--check'], { cwd: ROOT, encoding: 'utf8' });
   check(r.status === 0, `en.html, pt.html, los artículos y el sitemap salen de src/ ${r.stderr.trim()}`);
+  const mapa = readFileSync(join(ROOT, 'sitemap.xml'), 'utf8');
+  for (const f of readdirSync(ROOT).filter((x) => x.endsWith('.html'))) {
+    const html = readFileSync(join(ROOT, f), 'utf8');
+    if (/<meta name="robots" content="[^"]*noindex/.test(html)) continue;
+    const url = html.match(/<link rel="canonical" href="([^"]*)">/)?.[1];
+    check(url && mapa.includes(`<loc>${url}</loc>`), `${f} está en el sitemap`);
+  }
   check(!/new Date\(|Date\.now/.test(readFileSync(join(ROOT, 'build.mjs'), 'utf8')), 'y construir dos días distintos da lo mismo');
 }
 
