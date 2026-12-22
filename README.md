@@ -56,6 +56,11 @@ existe. El orden de aplicación entre `vercel.json` y `res.setHeader` no se pued
 medir sin desplegar, así que los `source` se enumeran. Si se agrega una página
 estática nueva, hay que sumarla a esa lista.
 
+### Las tipografías son archivos nuestros
+
+`fonts/` tiene Archivo y DM Sans (variables, subconjunto latino, licencia OFL al
+lado). Se guardan en caché un año: una versión nueva va con otro nombre de archivo.
+
 ### Página estática nueva = reservar su slug en los dos repos
 
 Las páginas de los negocios viven en `vos.chat/<slug>`, y el slug lo asigna el motor.

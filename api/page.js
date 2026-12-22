@@ -160,6 +160,8 @@ const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vi
 // para los títulos, DM Sans para el cuerpo. Teléfono primero: una columna,
 // CTA de WhatsApp fija abajo, tipografías fluidas.
 const BASE_CSS = `
+@font-face{font-family:'Archivo';font-weight:500 800;font-display:swap;src:url(/fonts/archivo-latin-v25.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-weight:400 700;font-display:swap;src:url(/fonts/dm-sans-latin-v17.woff2) format('woff2')}
 :root{--ink:#0B1F1A;--hondo:#12302A;--senal:#8CCBA6;--crema:#F6F3EC;--suave:#DCE5DF;--linea:rgba(220,229,223,.18)}
 *{box-sizing:border-box}html,body{margin:0}
 body{font-family:'DM Sans',system-ui,sans-serif;background:var(--hondo);color:var(--crema);-webkit-font-smoothing:antialiased;min-height:100vh}
@@ -195,9 +197,7 @@ function head({ title, description, url, jsonLd }) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 ${url ? `<meta property="og:url" content="${esc(url)}">\n<link rel="canonical" href="${esc(url)}">` : ''}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/archivo-latin-v25.woff2" as="font" type="font/woff2" crossorigin>
 ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
 <style>${BASE_CSS}</style>
 </head>`;
@@ -327,11 +327,10 @@ function renderUnavailable() {
 //
 // La CSP describe lo que la página REALMENTE usa hoy, nada más:
 //   default-src 'none'  — nada está permitido salvo lo que se nombra abajo.
-//   style-src           — el <style> inline con BASE_CSS, más la hoja de Google
-//                         Fonts. 'unsafe-inline' y no un hash: el hash de un CSS
+//   style-src           — el <style> inline con BASE_CSS. 'unsafe-inline' y no un hash: el hash de un CSS
 //                         constante se rompe en silencio con cualquier retoque
 //                         de estilo, y acá no hay CSS que venga del tenant.
-//   font-src            — los .woff2 de Google Fonts salen de otro host.
+//   font-src 'self'     — las tipografías son archivos nuestros, en /fonts/.
 //   img-src data:       — el favicon es un data: URI; no hay <img> en la página
 //                         (el ícono de WhatsApp es un <svg> inline).
 //   script-src          — la página no corre una sola línea de JavaScript, así
@@ -360,8 +359,8 @@ function renderUnavailable() {
 function buildCsp(scriptSrc) {
   return [
     "default-src 'none'",
-    "style-src 'unsafe-inline' https://fonts.googleapis.com",
-    'font-src https://fonts.gstatic.com',
+    "style-src 'unsafe-inline'",
+    "font-src 'self'",
     'img-src data:',
     `script-src ${scriptSrc}`,
     "form-action 'none'",

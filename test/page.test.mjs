@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -197,22 +197,15 @@ section('HEADERS · seguridad en la respuesta');
   check(CSP.includes("script-src 'none'"), 'CSP base (404/503): script-src none — la página no corre JavaScript');
   check(CSP.includes("frame-ancestors 'none'"), 'frame-ancestors none');
   // Lo que la página REALMENTE usa hoy tiene que estar permitido, o la rompemos.
-  check(CSP.includes('https://fonts.googleapis.com'), 'la hoja de Google Fonts está permitida');
-  check(CSP.includes('font-src https://fonts.gstatic.com'), 'los archivos de fuente están permitidos');
+  check(CSP.includes("font-src 'self'") && !CSP.includes('https://'), 'las tipografías son nuestras: ningún host de afuera permitido');
   check(CSP.includes('img-src data:'), 'el favicon data: está permitido');
   check(CSP.includes("style-src 'unsafe-inline'"), 'el <style> inline está permitido');
 }
 {
-  // La CSP tiene que cubrir cada host que la página pide de verdad.
+  // La página de un negocio no baja nada de afuera: ni hojas ni tipografías.
   const html = renderBusiness(basePage(), URL_BASE);
-  // Sólo los que el browser BAJA (stylesheet). `canonical` y `og:url` no son
-  // subrecursos y ninguna directiva de fetch los alcanza.
-  const hojas = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]*>/g)]
-    .map((m) => /href="(https:\/\/[^"]+)"/.exec(m[0])?.[1])
-    .filter(Boolean)
-    .map((h) => new URL(h).origin);
-  check(hojas.length > 0 && hojas.every((o) => CSP.includes(o)),
-    `toda hoja de estilo externa está contemplada en la CSP (${[...new Set(hojas)].join(', ')})`);
+  const baja = [...html.matchAll(/<link[^>]+rel="(?:stylesheet|preload|preconnect)"[^>]*href="([^"]+)"|url\(([^)]+)\)/g)].map((m) => m[1] || m[2]);
+  check(baja.length === 3 && baja.every((u) => existsSync(join(ROOT, u))), `todo lo que pide existe en este repo (${baja.join(', ')})`);
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -500,11 +493,11 @@ section('ESTÁTICAS · headers de seguridad (H4, la otra mitad de B-03)');
   check(!fuentes.some((f) => f === '/(.*)' || f === '/:path*' || f === '/(.*)?'),
     'ninguna regla usa un catch-all: no puede alcanzar a /api/page ni pisarle la CSP');
   const DOCS = '/(index.html|privacidad|privacidad.html|terminos|terminos.html' + [...ARTICULOS, ...IDIOMAS].map((a) => `|${a}|${a}.html`).join('') + ')';
-  check(fuentes.join(' | ') === `/ | ${DOCS} | /videos/(.*)`,
+  check(fuentes.join(' | ') === `/ | ${DOCS} | /fonts/(.*) | /videos/(.*)`,
     `los sources son exactamente los paths estáticos de este repo (${fuentes.join(' | ')})`);
 
   const documentos = reglas.filter((r) => valor(r, 'Content-Security-Policy'));
-  check(documentos.length === 2, 'las dos reglas de documentos llevan CSP; la de /videos/ no (no es un documento)');
+  check(documentos.length === 2, 'las dos reglas de documentos llevan CSP; las de /fonts/ y /videos/ no (no son documentos)');
 
   for (const r of reglas) {
     check(valor(r, 'X-Frame-Options') === 'DENY', `${r.source} · X-Frame-Options: DENY`);
@@ -544,7 +537,18 @@ section('ESTÁTICAS · headers de seguridad (H4, la otra mitad de B-03)');
     if (/<style>/.test(html) || / style="/.test(html)) inlineStyle = true;
     if (/<source\b[^>]*\bsrc="(?!https?:)/.test(html)) media = true;
   }
-  check(externos.size > 0, `las páginas piden ${externos.size} origen(es) externo(s): ${[...externos].join(', ')}`);
+  // Las tipografías eran de Google: frenaban la primera pintura hasta 1,3 s en el
+  // teléfono y le daban la IP de cada visita a un tercero.
+  check(externos.size === 0, `ninguna página baja nada de afuera ${[...externos].join(', ')}`);
+  for (const f of PAGINAS) {
+    const html = readFileSync(join(ROOT, f), 'utf8');
+    const pide = [...html.matchAll(/url\((\/fonts\/[^)]+)\)|<link rel="preload" href="([^"]+)"/g)].map((m) => m[1] || m[2]);
+    check(pide.length === 3 && pide.every((u) => existsSync(join(ROOT, u))) && (html.match(/font-display:swap/g) || []).length === 2,
+      `${f}: las dos tipografías salen de /fonts/ y el texto no las espera`);
+  }
+  check(/font-src 'self'/.test(CSP_EST), "font-src 'self'");
+  const cacheFuentes = valor(reglas.find((r) => r.source === '/fonts/(.*)'), 'Cache-Control');
+  check(/max-age=31536000, immutable/.test(cacheFuentes), 'y quedan un año en caché');
   for (const origen of externos) {
     check(CSP_EST.includes(origen), `${origen} está contemplado en la CSP estática`);
   }

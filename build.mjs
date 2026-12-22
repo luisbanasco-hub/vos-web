@@ -34,7 +34,7 @@ const uno = (re, que) => { const m = HOME.match(re); if (!m) throw new Error('no
 
 const STYLE = uno(/<style>[\s\S]*?<\/style>/, '<style>');
 const FAVICON = uno(/<link rel="icon"[^>]*>/, 'favicon');
-const FUENTES = (HOME.match(/<link rel="preconnect"[^>]*>|<link href="https:\/\/fonts\.googleapis\.com[^>]*>/g) || []).join('\n');
+const FUENTES = uno(/<link rel="preload"[^>]*as="font"[^>]*>/, 'preload de la tipografía');
 const NAV = uno(/<nav class="container nav"[\s\S]*?<\/nav>/, 'nav').replace(/href="#/g, 'href="/#');
 const PIE = uno(/<footer class="foot">[\s\S]*?<\/footer>/, 'footer')
   .replace(/href="privacidad\.html"/g, 'href="/privacidad"').replace(/href="terminos\.html"/g, 'href="/terminos"');
