@@ -620,6 +620,20 @@ section('LO QUE DECIMOS · la portada no promete lo que no existe');
   }
   const pozo = readFileSync(join(ROOT, 'proyecto-en-pozo-consultas-whatsapp.html'), 'utf8');
   check(!/los aprueba la desarrolladora|que aprueba tu equipo|textos aprobados para/i.test(pozo), 'la guía de pozo tampoco: queda sólo el consejo general');
+  // BloqueRaíz y Avala llevan el estado que muestra actavia.tech (status.pilot y
+  // status.prelaunch). Si allá cambia, cambia acá: los dos sitios dicen lo mismo.
+  const ESTADO = {
+    'index.html': ['Completo en la red de pruebas', 'Prelanzamiento', /podés usar uno, dos o los tres/],
+    'en.html': ['Complete on the test network', 'Pre-launch', /use one, two or all three/],
+    'pt.html': ['Completo na rede de testes', 'Pré-lançamento', /use um, dois ou os três/],
+  };
+  for (const [f, html] of portadas) {
+    const [red, pre, viejo] = ESTADO[f];
+    const rol = (nombre) => html.match(new RegExp(`<span class="rol">([^<]*)</span>\\s*<h3>${nombre}</h3>`))?.[1] || '';
+    check(rol('BloqueRaíz').endsWith(red), `${f}: BloqueRaíz, «${red}»`);
+    check(rol('Avala').endsWith(pre), `${f}: Avala, «${pre}»`);
+    check(!viejo.test(html), `${f}: no los ofrece como usables hoy`);
+  }
 }
 
 // ══════════════════════════════════════════════════════════════

@@ -392,24 +392,24 @@
    "A família Actavia"
   ],
   [
-   "Del pozo al alquiler: tres productos que funcionan solos o juntos.",
-   "From the ground up to the lease: three products that work alone or together.",
-   "Da planta ao aluguel: três produtos que funcionam sozinhos ou juntos."
+   "Del pozo al alquiler: tres productos, uno para cada etapa.",
+   "From the ground up to the lease: three products, one for each stage.",
+   "Da planta ao aluguel: três produtos, um para cada etapa."
   ],
   [
-   "VOS, BloqueRaíz y Avala los desarrolla Actavia. Cada uno resuelve una etapa de un proyecto inmobiliario: podés usar uno, dos o los tres.",
-   "VOS, BloqueRaíz and Avala are built by Actavia. Each one handles a stage of a real estate project: use one, two or all three.",
-   "VOS, BloqueRaíz e Avala são desenvolvidos pela Actavia. Cada um resolve uma etapa de um projeto imobiliário: use um, dois ou os três."
+   "VOS, BloqueRaíz y Avala los desarrolla Actavia. Hoy podés usar VOS. BloqueRaíz está completo en la red de pruebas y Avala, en prelanzamiento.",
+   "VOS, BloqueRaíz and Avala are built by Actavia. You can use VOS today. BloqueRaíz is complete on the test network and Avala is in pre-launch.",
+   "VOS, BloqueRaíz e Avala são desenvolvidos pela Actavia. Hoje você pode usar o VOS. O BloqueRaíz está completo na rede de testes e a Avala, em pré-lançamento."
   ],
   [
-   "Financiar",
-   "Finance",
-   "Financiar"
+   "Financiar · Completo en la red de pruebas",
+   "Finance · Complete on the test network",
+   "Financiar · Completo na rede de testes"
   ],
   [
-   "Tokenización de proyectos en pozo, en obra o terminados: el fideicomiso del desarrollador vende partes a inversores verificados, sin deuda.",
-   "Tokenization for pre-construction, in-progress or finished projects: the developer’s trust sells fractions to verified investors, with no debt.",
-   "Tokenização de projetos na planta, em obra ou prontos: o fideicomisso do incorporador vende frações a investidores verificados, sem dívida."
+   "Tokenización de proyectos en pozo, en obra o terminados: el fideicomiso del desarrollador vende partes a inversores verificados, sin deuda. Antes de operar con dinero real faltan la auditoría externa y el encuadre legal de cada proyecto.",
+   "Tokenization for pre-construction, in-progress or finished projects: the developer’s trust sells fractions to verified investors, with no debt. Before operating with real money, the external audit and the legal framework of each project are still pending.",
+   "Tokenização de projetos na planta, em obra ou prontos: o fideicomisso do incorporador vende frações a investidores verificados, sem dívida. Antes de operar com dinheiro real, faltam a auditoria externa e o enquadramento legal de cada projeto."
   ],
   [
    "Vender · Estás acá",
@@ -422,9 +422,9 @@
    "Um assistente que atende o WhatsApp com os dados de cada projeto, pré-qualifica cada interessado e passa a ficha para a equipe comercial."
   ],
   [
-   "Alquilar",
-   "Rent",
-   "Alugar"
+   "Alquilar · Prelanzamiento",
+   "Rent · Pre-launch",
+   "Alugar · Pré-lançamento"
   ],
   [
    "La garantía de alquiler que se ejecuta sola: el respaldo queda bloqueado en un contrato público, a nombre del inquilino, sin garante propietario.",
@@ -432,9 +432,9 @@
    "A garantia de aluguel que se executa sozinha: o respaldo fica bloqueado em um contrato público, em nome do inquilino, sem fiador."
   ],
   [
-   "Juntos: la desarrolladora financia la obra con BloqueRaíz, atiende a sus interesados con VOS y, cuando las unidades se alquilan, Avala resuelve la garantía y el cobro.",
-   "Together: the developer funds the build with BloqueRaíz, answers prospects with VOS and, once the units are rented, Avala handles the guarantee and the payments.",
-   "Juntos: a incorporadora financia a obra com o BloqueRaíz, atende os interessados com o VOS e, quando as unidades são alugadas, a Avala resolve a garantia e a cobrança."
+   "La idea, cuando los tres estén en marcha: la desarrolladora financia la obra con BloqueRaíz, atiende a sus interesados con VOS y, cuando las unidades se alquilan, Avala resuelve la garantía y el cobro.",
+   "The plan, once all three are live: the developer funds the build with BloqueRaíz, answers prospects with VOS and, once the units are rented, Avala handles the guarantee and the payments.",
+   "A ideia, quando os três estiverem funcionando: a incorporadora financia a obra com o BloqueRaíz, atende os interessados com o VOS e, quando as unidades são alugadas, a Avala resolve a garantia e a cobrança."
   ],
   [
    "Demo con tu proyecto",
