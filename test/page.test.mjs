@@ -634,6 +634,15 @@ section('LO QUE DECIMOS · la portada no promete lo que no existe');
     check(rol('Avala').endsWith(pre), `${f}: Avala, «${pre}»`);
     check(!viejo.test(html), `${f}: no los ofrece como usables hoy`);
   }
+  // El plan tiene una base mensual que se cobra aun sin uso (vos-app/src/billing-config.js).
+  const PRECIO = {
+    'index.html': [/plan mensual incluye una cantidad de conversaciones/, /pagás por lo que usás|se cobra por uso/i],
+    'en.html': [/monthly plan includes a set number of conversations/, /pay for what you use|usage-based billing/i],
+    'pt.html': [/plano mensal inclui uma quantidade de conversas/, /paga pelo que usa|cobrança por uso/i],
+  };
+  for (const [f, html] of portadas) {
+    check(PRECIO[f][0].test(html) && !PRECIO[f][1].test(html), `${f}: dice que hay una base mensual, no «pagás por lo que usás»`);
+  }
 }
 
 // ══════════════════════════════════════════════════════════════
