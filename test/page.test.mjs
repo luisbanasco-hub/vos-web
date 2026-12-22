@@ -445,6 +445,10 @@ section('RUTEO · el motor no recibe consultas por paths de vos.chat (H3)');
   check(urls.length === 1 && urls[0].endsWith('/api/public/page/cafe-luna'),
     'un slug de negocio sigue llegando al motor igual que antes');
 
+  const paginas = readdirSync(ROOT).filter((f) => f.endsWith('.html')).map((f) => f.replace('.html', ''));
+  check(paginas.every((p) => RESERVED_SLUGS.has(p)), 'toda página .html del repo tiene su slug reservado');
+  check(/vos-app\/src\/business-page\.js/.test(readFileSync(join(ROOT, 'README.md'), 'utf8')), 'y el README avisa que también hay que reservarlo en el motor');
+
   check(RESERVED_SLUGS.size === 5 + IDIOMAS.length + ARTICULOS.length, 'la lista reservada es SOLO lo que este repo ocupa de verdad (estáticas + artículos), no nombres por las dudas');
 
   // Los que llevan punto ya se rechazaban por el regex, sin tocar el motor.
@@ -460,6 +464,8 @@ section('RUTEO · vercel.json resuelve las estáticas antes del catch-all');
 {
   const vercel = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
   const rewrites = vercel.rewrites || [];
+  // Sin esto `/en/`, `/privacidad/` y `/mi-negocio/` son un 404 pelado de Vercel.
+  check(vercel.trailingSlash === false, 'una barra de más al final redirige a la dirección sin barra');
   const iCatchAll = rewrites.findIndex((r) => r.source === '/:pageSlug');
   check(iCatchAll !== -1, 'el catch-all de páginas de negocio sigue existiendo');
 
