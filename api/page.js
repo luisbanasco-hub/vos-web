@@ -13,8 +13,9 @@
  * entera.
  *
  * Caché en dos capas (argumento en el PR):
- *   1. CDN de Vercel: s-maxage=300 + stale-while-revalidate=600 — la mayoría
- *      de las visitas ni llegan a esta función.
+ *   1. CDN de Vercel: s-maxage=300 + stale-while-revalidate=60 — la mayoría de
+ *      las visitas ni llegan a esta función. Un cambio o una despublicación se
+ *      ve en 6 minutos como mucho.
  *   2. Memoria del proceso (por instancia caliente): TTL 5 min, y las entradas
  *      viejas (hasta 24 h) sirven de red de emergencia si el motor no responde
  *      — mejor una página de hace una hora que un error.
@@ -420,6 +421,26 @@ function sendBusiness(res, page, url, cacheControl) {
   return sendBuilt(res, buildBusinessPage(page, url), cacheControl);
 }
 
+// ── Consultas nuevas al motor, por visitante ─────────────────────────────────
+//
+// El motor frena a 60 por minuto y por IP, y para él todas las visitas de este sitio son la IP de salida de
+// Vercel: un barrido de rutas inventadas le gasta el cupo a las páginas reales. Se corta acá, en memoria y por
+// instancia, sólo a quien pide muchas direcciones NUEVAS seguidas.
+const CONSULTAS_MAX = 20;
+const CONSULTAS_VENTANA_MS = 60 * 1000;
+const CONSULTAS_MAX_IPS = 5000;
+const consultas = new Map(); // ip -> { at, n }
+
+/** ¿Este visitante puede hacerle otra consulta al motor? Sin IP conocida no se frena a nadie. */
+function puedeConsultar(req, now) {
+  const ip = String(req?.headers?.['x-real-ip'] || '').trim();
+  if (!ip) return true;
+  const hit = cacheGet(consultas, ip, CONSULTAS_VENTANA_MS, now);
+  if (hit) { hit.n += 1; return hit.n <= CONSULTAS_MAX; }
+  cacheSet(consultas, ip, { at: now, n: 1 }, CONSULTAS_MAX_IPS, CONSULTAS_VENTANA_MS, now);
+  return true;
+}
+
 // ── Errores propios y logging (H1) ───────────────────────────────────────────
 //
 // Antes TODO fallo —motor caído, motor con otro contrato, bug de render— caía en
@@ -429,7 +450,8 @@ function sendBusiness(res, page, url, cacheControl) {
 // que ir a mirarlo, y un render roto es un bug nuestro.
 
 /**
- * El motor contestó 200 pero el body no tiene la forma `{ ok, page }`.
+ * El motor contestó algo que no es suyo: un 200 sin `{ ok, page }` (o con una página sin nombre), o un 404
+ * que no trae su `not_found`.
  *
  * Se distingue de un 404 A PROPÓSITO. Un 404 es información sobre el negocio
  * ("no existe" / "no está publicada"); un body que no entendemos no dice nada
@@ -438,8 +460,8 @@ function sendBusiness(res, page, url, cacheControl) {
  * y, peor, pisaba en la caché la última copia buena que teníamos de él.
  */
 class EngineShapeError extends Error {
-  constructor() {
-    super('el motor contestó 200 con un body sin { ok, page }');
+  constructor(status) {
+    super(`el motor contestó ${status} con un body que no es el suyo`);
     this.name = 'EngineShapeError';
   }
 }
@@ -489,12 +511,18 @@ async function fetchPage(slug) {
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
     const r = await fetch(`${ENGINE}/api/public/page/${encodeURIComponent(slug)}`, { signal: ctrl.signal });
-    if (r.status === 404) return { status: 404 };
+    // Sólo el motor sabe decir «no existe», y lo dice con su JSON. Un 404 del host (servicio suspendido, URL
+    // mal cargada) no dice nada del negocio: es una falla, y la copia de rescate se queda donde está.
+    if (r.status === 404) {
+      const e = await r.json().catch(() => null);
+      if (e?.ok === false && e.error === 'not_found') return { status: 404 };
+      throw new EngineShapeError(404);
+    }
     if (!r.ok) throw new Error(`engine ${r.status}`);
     const body = await r.json();
     // Un body inesperado NO es un 404: se trata como falla del motor, así entra
     // en juego el rescate stale y la copia buena no se toca. Ver EngineShapeError.
-    if (!body?.ok || !body.page) throw new EngineShapeError();
+    if (body?.ok !== true || typeof body.page?.name !== 'string' || !body.page.name.trim()) throw new EngineShapeError(200);
     return { status: 200, page: body.page, publishedAt: body.published_at ?? null };
   } finally {
     clearTimeout(timer);
@@ -524,7 +552,9 @@ module.exports = async (req, res) => {
   // Frescura en memoria (instancia caliente): ni motor ni CDN.
   if (rescate && now - rescate.at < TTL_OK_MS) {
     try {
-      return sendBusiness(res, rescate.page, url, 'public, s-maxage=300, stale-while-revalidate=600');
+      // El CDN la guarda sólo lo que le queda de fresca: si no, una despublicada seguiría visible el doble.
+      const restaS = Math.max(1, Math.ceil((rescate.at + TTL_OK_MS - now) / 1000));
+      return sendBusiness(res, rescate.page, url, `public, s-maxage=${restaS}`);
     } catch (err) {
       // Estructuralmente no debería pasar: al Map sólo entran páginas que YA se
       // renderizaron bien una vez (más abajo). Si igual ocurre, la entrada se
@@ -539,6 +569,14 @@ module.exports = async (req, res) => {
   if (cacheGet(missCache, raw, TTL_MISS_MS, now)) {
     res.setHeader('Cache-Control', 'public, s-maxage=60');
     return res.status(404).send(renderNotFound());
+  }
+
+  // 429 y no 404: no le preguntamos al motor, así que no sabemos si el negocio existe, y un buscador que lee
+  // 404 saca la página del índice.
+  if (!rescate && !puedeConsultar(req, now)) {
+    res.setHeader('Retry-After', '60');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(429).send(renderUnavailable());
   }
 
   let fetched;
@@ -587,7 +625,7 @@ module.exports = async (req, res) => {
   }
   missCache.delete(raw);
   cacheSet(okCache, raw, { at: now, page: fetched.page, publishedAt: fetched.publishedAt }, OK_MAX, STALE_RESCUE_MS, now);
-  return sendBuilt(res, built, 'public, s-maxage=300, stale-while-revalidate=600');
+  return sendBuilt(res, built, 'public, s-maxage=300, stale-while-revalidate=60');
 };
 
 // Para `test/page.test.mjs`, que corre con node pelado. Se cuelgan como

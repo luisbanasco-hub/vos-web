@@ -311,7 +311,7 @@ section('HANDLER · manejo de errores (H1)');
   const motorOk = (page) => async () => ({ status: 200, ok: true, json: async () => ({ ok: true, page }) });
   const motorBody = (body) => async () => ({ status: 200, ok: true, json: async () => body });
   const motorCaido = async () => { throw new Error('connect ECONNREFUSED 127.0.0.1:9'); };
-  const motor404 = async () => ({ status: 404, ok: false });
+  const motor404 = async () => ({ status: 404, ok: false, json: async () => ({ ok: false, error: 'not_found' }) });
 
   const T0 = 1700000000000;
   const MIN = 60 * 1000;
@@ -408,7 +408,7 @@ section('RUTEO · el motor no recibe consultas por paths de vos.chat (H3)');
   /** Devuelve las URLs que el handler le pidió al motor, si pidió alguna. */
   async function consultasAlMotor(slug) {
     const urls = [];
-    globalThis.fetch = async (u) => { urls.push(String(u)); return { status: 404, ok: false }; };
+    globalThis.fetch = async (u) => { urls.push(String(u)); return { status: 404, ok: false, json: async () => ({ ok: false, error: 'not_found' }) }; };
     const res = { headers: {}, code: null, body: '', setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, send(b) { this.body = b; return this; } };
     await handler({ query: { slug } }, res);
     globalThis.fetch = realFetch;
@@ -577,7 +577,7 @@ section('CACHÉ · con tope y con vencimiento (H6)');
     async function visita(slug, existe, at) {
       globalThis.fetch = existe
         ? async () => ({ status: 200, ok: true, json: async () => ({ ok: true, page: PAGINA }) })
-        : async () => ({ status: 404, ok: false });
+        : async () => ({ status: 404, ok: false, json: async () => ({ ok: false, error: 'not_found' }) });
       Date.now = () => at;
       console.error = () => {};
       const res = { headers: {}, code: null, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, send() { return this; } };
@@ -667,6 +667,55 @@ section('REPO · ningún binario grande nuevo (H7)');
       : `ARCHIVO GRANDE NUEVO: ${inesperados.join(', ')} — ver "El video sigue en git" en el README antes de commitearlo`);
   check(grandes.length === PERMITIDOS.length && PERMITIDOS.every((f) => grandes.includes(f)),
     'y el video previsto sigue donde tiene que estar (si se movió a un CDN, actualizar esta lista y el README)');
+}
+
+// ══════════════════════════════════════════════════════════════
+section('MOTOR · sólo él dice «no existe»; la copia no alarga los 5 minutos; un barrido no le gasta el cupo a nadie');
+// ══════════════════════════════════════════════════════════════
+{
+  const handler = require(join(ROOT, 'api', 'page.js'));
+  const { okCache, missCache } = __internals;
+  const real = [globalThis.fetch, Date.now, console.error];
+  const T = 1800000000000;
+  const PAGINA = { ok: true, page: { name: 'Café Luna', wa_link: 'https://wa.me/5491155554444' } };
+  const motor = (status, body) => async () => ({ status, ok: status === 200, json: async () => { if (typeof body === 'string') throw new SyntaxError('no es JSON'); return body; } });
+  const NO_EXISTE = motor(404, { ok: false, error: 'not_found' });
+  const HTML_404 = motor(404, '<html>Not Found</html>');
+  async function pedir(slug, fetchImpl, at, ip = null) {
+    const logs = []; let consultas = 0;
+    globalThis.fetch = (...a) => { consultas += 1; return fetchImpl(...a); };
+    Date.now = () => at; console.error = (l) => logs.push(JSON.parse(l));
+    const res = { headers: {}, code: null, body: '', setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, send(b) { this.body = b; return this; } };
+    await handler({ query: { slug }, headers: ip ? { 'x-real-ip': ip } : {} }, res);
+    [globalThis.fetch, Date.now, console.error] = real;
+    return { code: res.code, cache: res.headers['Cache-Control'], espera: res.headers['Retry-After'], body: res.body, logs, consultas };
+  }
+  okCache.clear(); missCache.clear();
+
+  let r = await pedir('cafe-luna', motor(200, PAGINA), T);
+  check(r.code === 200 && r.cache === 'public, s-maxage=300, stale-while-revalidate=60', `recién leída: ${r.cache}`);
+  r = await pedir('cafe-luna', NO_EXISTE, T + 299_000);
+  check(r.code === 200 && r.consultas === 0 && r.cache === 'public, s-maxage=1', `una copia de 299 s sale con lo que le queda (${r.cache})`);
+  r = await pedir('cafe-luna', HTML_404, T + 400_000);
+  check(r.code === 200 && r.logs.length === 1 && r.logs[0].step === 'engine_shape' && okCache.has('cafe-luna'), 'un 404 que no es del motor no baja la página: sale la copia y queda registrado');
+  r = await pedir('otro-negocio', HTML_404, T);
+  check(r.code === 503 && r.cache === 'no-store' && !missCache.has('otro-negocio'), 'y sin copia es 503, no «no existe»');
+  for (const page of [{}, { name: '' }, { name: '  ' }, { name: null }, 'texto', ['a'], true]) {
+    r = await pedir('cafe-luna', motor(200, { ok: true, page }), T + 400_000);
+    check(r.code === 200 && r.body.includes('Café Luna') && okCache.get('cafe-luna').page.name === 'Café Luna', `page = ${JSON.stringify(page)}: sale la copia buena y no se pisa`);
+  }
+  r = await pedir('cafe-luna', NO_EXISTE, T + 400_000);
+  check(r.code === 404 && r.cache === 'public, s-maxage=60' && !okCache.has('cafe-luna'), 'el «no existe» del motor sí la baja');
+
+  const barrido = [];
+  for (let i = 0; i < 25; i++) barrido.push(await pedir(`ruta-inventada-${i}`, NO_EXISTE, T + 500_000, '203.0.113.9'));
+  check(barrido.filter((x) => x.consultas).length === 20, '25 rutas inventadas desde una IP: 20 consultas al motor');
+  check(barrido.slice(20).every((x) => x.code === 429 && x.cache === 'no-store' && x.espera === '60'), 'las otras 5 reciben 429 con Retry-After, nunca 404: no sabemos si existen');
+  r = await pedir('cafe-luna', motor(200, PAGINA), T + 500_000, '203.0.113.10');
+  check(r.code === 200, 'y otro visitante abre la suya');
+  r = await pedir('cafe-luna', motor(200, PAGINA), T + 500_000, '203.0.113.9');
+  check(r.code === 200 && r.consultas === 0, 'al frenado le siguen saliendo las que ya están en memoria');
+  okCache.clear(); missCache.clear();
 }
 
 // ── Veredicto ────────────────────────────────────────────────
