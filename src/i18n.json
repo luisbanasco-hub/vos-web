@@ -472,9 +472,9 @@
    "Deixe seu número se preferir que liguemos em vez de escrever."
   ],
   [
-   "Uy, algo falló. Probá de nuevo.",
-   "Oops, something went wrong. Please try again.",
-   "Ops, algo deu errado. Tente de novo."
+   "Uy, algo falló. Probá de nuevo o escribinos por WhatsApp al +54 9 11 7653-9950.",
+   "Oops, something went wrong. Please try again, or message us on WhatsApp at +54 9 11 7653-9950.",
+   "Ops, algo deu errado. Tente de novo ou fale com a gente no WhatsApp: +54 9 11 7653-9950."
   ],
   [
    "Listo. Te escribimos pronto.",
@@ -619,9 +619,9 @@
    "'Esse número não parece válido. Confira ou deixe em branco.'"
   ],
   [
-   "'Uy, algo falló. Probá de nuevo.'",
-   "'Oops, something went wrong. Please try again.'",
-   "'Ops, algo deu errado. Tente de novo.'"
+   "'Uy, algo falló. Probá de nuevo o escribinos por WhatsApp al +54 9 11 7653-9950.'",
+   "'Oops, something went wrong. Please try again, or message us on WhatsApp at +54 9 11 7653-9950.'",
+   "'Ops, algo deu errado. Tente de novo ou fale com a gente no WhatsApp: +54 9 11 7653-9950.'"
   ],
   [
    "var LABEL = 'Pedir una demo';",

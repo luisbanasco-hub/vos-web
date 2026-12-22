@@ -31,6 +31,9 @@ function section(label) {
   console.log('═'.repeat(70));
 }
 
+// La home en los tres idiomas: el formulario es el mismo y se hereda de index.html.
+const PORTADAS = ['index.html', 'en.html', 'pt.html'];
+
 const realFetch = globalThis.fetch;
 const realErr = console.error;
 
@@ -258,6 +261,32 @@ section('LANDING · el formulario dejó de hablarle a Supabase');
     'fuera del orden de tabulación y del árbol de accesibilidad: ninguna persona lo puede completar');
   check(/\.hp\{position:absolute;left:-9999px/.test(html), 'y oculto por posición, no por display:none (que algunos bots saltean)');
   check(/vos_hp:/.test(html), 'y su valor viaja en el POST para que el servidor lo evalúe');
+  // Si no anda ni la base ni el aviso, lo único que rescata al interesado es el número.
+  for (const f of PORTADAS) {
+    const generico = readFileSync(join(ROOT, f), 'utf8').match(/generico: '([^']*)'/)?.[1] || '';
+    check(/WhatsApp/.test(generico) && generico.includes('+54 9 11 7653-9950'), `${f}: el error genérico da una salida por WhatsApp`);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+section('VISITANTE · la base frena por persona, no por la IP de Vercel (0103 de vos-app)');
+// ══════════════════════════════════════════════════════════════
+{
+  const CLAVE = 'c'.repeat(64);
+  const alta = { email: 'ana@ejemplo.test' };
+  const cabeceras = async (ip) => (await post(alta, ip ? { ip } : { headers: { host: 'vos.chat' } })).rpcCalls[0].init.headers;
+  check(!Object.keys(await cabeceras('198.51.100.60')).some((k) => k.startsWith('x-vos-')), 'sin WAITLIST_CLAVE no se manda nada: la base frena como antes');
+  process.env.WAITLIST_CLAVE = CLAVE;
+  const a = await cabeceras('198.51.100.61');
+  const b = await cabeceras('198.51.100.62');
+  check(a['x-vos-clave'] === CLAVE && /^[0-9a-f]{32}$/.test(a['x-vos-visitante']), 'con la variable van la clave y el visitante');
+  check(a['x-vos-visitante'] !== b['x-vos-visitante'], 'dos IP son dos visitantes');
+  check(!JSON.stringify(a).includes('198.51.100.'), 'y la IP no viaja');
+  check(!('x-vos-visitante' in await cabeceras(null)), 'sin IP conocida no se inventa un visitante');
+  delete process.env.WAITLIST_CLAVE;
+  const corte = await post(alta, { ip: '198.51.100.63', rpc: () => ({ ok: false, status: 400, json: async () => ({ code: '22023', message: 'rate_limited' }) }) });
+  const espera = Number(corte.res.headers['Retry-After']);
+  check(corte.res.code === 429 && corte.data.error === 'limite' && espera > 0 && espera <= 3600, 'el freno de la base sale como 429 «limite» con Retry-After, no como error genérico');
 }
 
 // ── Veredicto ────────────────────────────────────────────────

@@ -20,17 +20,15 @@
  *     Esto es la primera linea, no la ultima.
  *   - El limite por IP es EN MEMORIA y por instancia. Vercel levanta varias
  *     instancias en paralelo, asi que frena rafagas que caen en la misma
- *     instancia, no un ataque distribuido. Un limite de verdad necesita estado
- *     compartido (el propio Supabase). Se eligio igual porque es lo que se
- *     puede hacer en este repo y corta el caso comun: un script pegandole al
- *     formulario.
+ *     instancia, no un ataque distribuido. El cupo de verdad lo lleva la base,
+ *     por visitante: ver `cabecerasDelVisitante`.
  *
  * No se agrego chequeo de `Origin`: un atacante con curl no manda `Origin` y
  * pasaria igual, y una allowlist de origenes rompe los deploys de preview. El
  * limite y la validacion cubren mas por menos riesgo.
  */
 
-const { createHash, randomBytes } = require('node:crypto');
+const { createHash, createHmac, randomBytes } = require('node:crypto');
 
 // Mismo patron que `ENGINE` en api/page.js: variable de entorno primero, valor
 // publico como respaldo para que el formulario no dependa de configurar nada.
@@ -102,6 +100,22 @@ function rateLimit(ip, now) {
   rl.set(ip, { start: now, n: 1 });
   evict(now);
   return { allowed: true, retryAfterS: 0 };
+}
+
+/**
+ * Quien es el visitante, para la base. Ella ve la IP de salida de Vercel, la misma
+ * para todos: sin esto su freno corta a la sexta persona de la hora. Le cree a
+ * `x-vos-visitante` solo porque viene con la clave (migracion 0103 de vos-app). La
+ * IP no viaja: va un derivado que sin la clave no se puede deshacer. Sin la variable
+ * no se manda nada y la base frena por la IP que ve, como antes.
+ */
+function cabecerasDelVisitante(ip) {
+  const clave = process.env.WAITLIST_CLAVE || '';
+  if (!clave || ip === 'desconocida') return {};
+  return {
+    'x-vos-clave': clave,
+    'x-vos-visitante': createHmac('sha256', clave).update(ip).digest('hex').slice(0, 32),
+  };
 }
 
 // ── Validacion ───────────────────────────────────────────────────────────────
@@ -222,12 +236,24 @@ module.exports = async (req, res) => {
         'Content-Type': 'application/json',
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        ...cabecerasDelVisitante(ip),
       },
       // `p_source` lo pone el SERVIDOR. Antes lo mandaba el cliente, asi que
       // cualquiera podia inventar la procedencia de un alta.
       body: JSON.stringify({ p_email: email, p_source: 'website', p_phone: phoneRaw || null }),
     });
     if (!r.ok) {
+      // La base dice por que rechazo: PostgREST contesta 400 con el mensaje del RAISE.
+      const motivo = r.status === 400 ? (await r.json().catch(() => null))?.message : null;
+      if (motivo === 'rate_limited') {
+        logEvent({ result: 'rechazado', reason: 'limite_base', ip: tag });
+        res.setHeader('Retry-After', String(3600 - (Math.floor(now / 1000) % 3600))); // el balde cambia con la hora
+        return json(res, 429, { ok: false, error: 'limite' });
+      }
+      if (motivo === 'invalid_email') {
+        logEvent({ result: 'rechazado', reason: 'email_base', ip: tag });
+        return json(res, 400, { ok: false, error: 'email' });
+      }
       logEvent({ result: 'error', reason: 'rpc', status: r.status, ip: tag });
       return json(res, 502, { ok: false, error: 'rpc' });
     }
