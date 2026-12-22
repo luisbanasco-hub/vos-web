@@ -46,6 +46,8 @@ const MAX_BODY_BYTES = 4 * 1024;
 
 // ── Limite por IP ────────────────────────────────────────────────────────────
 //
+// Corta rafagas, por instancia: vive en memoria, no sobrevive a un arranque en
+// frio y no se comparte. El cupo real lo lleva la base (0103 de vos-app).
 // Ventana fija. 6 altas por IP cada 10 minutos: anotarse es algo que una
 // persona hace UNA vez, y 6 deja lugar a una oficina o un evento detras de un
 // mismo NAT sin que nadie quede afuera. Cuando el limite corta queda una linea

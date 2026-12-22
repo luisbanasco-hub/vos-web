@@ -163,6 +163,25 @@ section('RENDER · las URLs legítimas se siguen renderizando');
 }
 
 // ══════════════════════════════════════════════════════════════
+section('ESCAPADO · lo que escribe el dueño nunca es HTML');
+// ══════════════════════════════════════════════════════════════
+{
+  const MALO = '<b>"x"</b>';
+  const ESCAPADO = '&lt;b&gt;&quot;x&quot;&lt;/b&gt;';
+  const html = renderBusiness(basePage({
+    name: MALO, category: MALO, catalog: [{ name: MALO, price: MALO }],
+    contact: { address: MALO, hours: [MALO], instagram: MALO, phone: MALO, email: MALO, website: MALO },
+  }), URL_BASE, '{}');
+  check(!html.includes('<b>') && !html.includes('"x"'), 'ningún campo hostil llega como etiqueta ni corta un atributo');
+  for (const [campo, re] of [
+    ['nombre', /<h1[^>]*>([^\n]*?)<\/h1>/], ['título', /<title>([^\n]*?)<\/title>/], ['rubro', /<p class="rubro">([^\n]*?)<\/p>/],
+    ['precio', /<span class="p">([^\n]*?)<\/span>/],
+  ]) check((html.match(re)?.[1] || '').includes(ESCAPADO), `${campo}: sale escapado, no borrado`);
+  const ld = buildJsonLd(basePage({ name: '</script><script>alert(1)</script>' }), URL_BASE);
+  check(!ld.includes('<') && JSON.parse(ld).name.startsWith('</script>'), 'el JSON-LD no puede cerrar su propio <script>, y sigue diciendo lo mismo');
+}
+
+// ══════════════════════════════════════════════════════════════
 section('HEADERS · seguridad en la respuesta');
 // ══════════════════════════════════════════════════════════════
 {
@@ -727,6 +746,33 @@ section('MOTOR · sólo él dice «no existe»; la copia no alarga los 5 minutos
   }
   r = await pedir('cafe-luna', NO_EXISTE, T + 400_000);
   check(r.code === 404 && r.cache === 'public, s-maxage=60' && !okCache.has('cafe-luna'), 'el «no existe» del motor sí la baja');
+
+  // ── Cuánto se guarda cada respuesta, y hasta cuándo sirve una copia ────────
+  const HORA = 3_600_000;
+  const CAIDO = async () => { throw new Error('ECONNREFUSED'); };
+  await pedir('panaderia', motor(200, PAGINA), T);
+  r = await pedir('panaderia', CAIDO, T + 23 * HORA);
+  check(r.code === 200 && r.cache === 'public, s-maxage=60', `motor caído, copia de 23 h: sale, por un minuto (${r.cache})`);
+  r = await pedir('panaderia', motor(500, PAGINA), T + 23 * HORA);
+  check(r.code === 200 && r.logs[0]?.step === 'engine_fetch' && okCache.get('panaderia').at === T && !missCache.has('panaderia'),
+    'un 500 del motor no la da por despublicada ni la renueva, traiga lo que traiga');
+  r = await pedir('panaderia', CAIDO, T + 25 * HORA);
+  check(r.code === 503 && r.cache === 'no-store', 'a las 25 h ya no se sirve: 503, y sin guardar');
+  for (const slug of ['ab', 'a'.repeat(61)]) {
+    r = await pedir(slug, motor(200, PAGINA), T);
+    check(r.code === 404 && r.consultas === 0 && r.cache === 'public, s-maxage=300', `un slug de ${slug.length} letras es 404 sin preguntarle al motor`);
+  }
+  r = await pedir('a'.repeat(60), motor(200, PAGINA), T);
+  check(r.code === 200, 'uno de 60 sí se consulta');
+  // Un motor que no contesta: el reloj se adelanta para no esperar los 5 s.
+  const relojReal = globalThis.setTimeout;
+  const plazos = [];
+  globalThis.setTimeout = (fn, ms, ...a) => { plazos.push(ms); return relojReal(fn, 0, ...a); };
+  const mudo = (_url, init) => new Promise((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason)));
+  r = await Promise.race([pedir('mudo', mudo, T), new Promise((s) => relojReal(() => s(null), 200))]);
+  globalThis.setTimeout = relojReal;
+  [globalThis.fetch, Date.now, console.error] = real;
+  check(r?.code === 503 && plazos[0] === 5000, 'un motor que no contesta se corta a los 5 s');
 
   const barrido = [];
   for (let i = 0; i < 25; i++) barrido.push(await pedir(`ruta-inventada-${i}`, NO_EXISTE, T + 500_000, '203.0.113.9'));

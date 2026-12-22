@@ -106,6 +106,10 @@ section('LÍMITE POR IP · un script no puede pegarle a cualquier ritmo');
   const otra = await post({ email: EMAIL_OK }, { ip: '198.51.100.11' });
   check(otra.res.code === 200, 'otra IP no queda afectada por el límite de la primera');
 
+  // Los números, escritos: si salen de la constante, subirla a 600 no rompe nada.
+  check(RL_MAX === 6 && RL_WINDOW_MS === 600000, 'el tope es 6 altas cada 10 minutos');
+  check(!excedida.logs[0].includes(ip), 'la línea del 429 no lleva la IP en claro');
+
   // La ventana es fija: se prueba la unidad, que es donde entra el reloj.
   const t = 1700000000000;
   const ipv = 'ventana-test';
@@ -183,8 +187,12 @@ section('PAYLOAD · qué se le manda a Supabase');
   check(enviado.p_source === 'website', 'p_source lo pone el SERVIDOR: el cliente ya no elige la procedencia de un alta');
   check(enviado.p_email === EMAIL_OK, 'el email va recortado y es el del campo, no el que el cliente quiso inyectar');
   check(enviado.p_phone === '+54 9 11 5555-4444', 'el teléfono se guarda como lo tipeó la persona, sólo recortado');
+  // Contrato entre repos: los mismos tres nombres están escritos en
+  // vos-app/scripts/test-facturacion-cupos-permisos.mjs. Si cambia uno, cambian los dos.
   check(Object.keys(enviado).sort().join(',') === 'p_email,p_phone,p_source', 'y no se reenvía ningún campo extra del cliente');
   check(r.rpcCalls[0].url.endsWith('/rest/v1/rpc/vos_join_waitlist'), 'contra el mismo RPC de siempre');
+  const h = r.rpcCalls[0].init.headers;
+  check(h.apikey && h.Authorization === `Bearer ${h.apikey}`, 'con la apikey y el Authorization que pide Supabase');
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -215,8 +223,45 @@ section('BODY Y MÉTODO · lo que no es una alta no pasa');
   res = fakeRes();
   await handler(chorro(Buffer.alloc(64 * 1024, 0x41)), res);
   check(res.code === 400, 'un body enorme se corta en el tope y no se bufferea entero');
+  res = fakeRes();
+  await handler(chorro(Buffer.from(JSON.stringify({ email: EMAIL_OK, relleno: 'x'.repeat(4096) }))), res);
+  check(res.code === 400 && JSON.parse(res.body).error === 'body', 'el tope son 4 KB, aunque el JSON sea válido');
   console.error = realErr;
   globalThis.fetch = realFetch;
+}
+
+// ══════════════════════════════════════════════════════════════
+section('FALLAS · si no se pudo guardar, nunca se contesta que sí');
+// ══════════════════════════════════════════════════════════════
+{
+  const sinRed = await post({ email: EMAIL_OK }, { ip: '198.51.100.45', rpc: () => { throw new TypeError('fetch failed'); } });
+  check(sinRed.res.code === 502 && sinRed.data.ok === false && sinRed.data.error === 'rpc', 'sin red → 502 «rpc», no un «Listo» falso');
+
+  // Una base que no contesta nunca: sólo suelta si la función corta. El reloj se
+  // adelanta, así la prueba no espera los 6 segundos.
+  const relojReal = globalThis.setTimeout;
+  const plazos = [];
+  globalThis.fetch = (_url, init) => new Promise((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason)));
+  globalThis.setTimeout = (fn, ms, ...a) => { plazos.push(ms); return relojReal(fn, 0, ...a); };
+  console.error = () => {};
+  const res = fakeRes();
+  const corto = await Promise.race([
+    handler({ method: 'POST', headers: { 'x-real-ip': '198.51.100.46' }, body: { email: EMAIL_OK } }, res).then(() => true),
+    new Promise((s) => relojReal(() => s(false), 200)),
+  ]);
+  globalThis.setTimeout = relojReal; console.error = realErr; globalThis.fetch = realFetch;
+  check(corto && res.code === 502 && plazos[0] === 6000, 'una base que no contesta se corta a los 6 s, y también es 502');
+
+  const casos = [
+    await post({ email: EMAIL_OK }, { ip: '198.51.100.47' }),
+    await post({ email: 'roto' }, { ip: '198.51.100.47' }),
+    await post({ email: EMAIL_OK }, { ip: '198.51.100.47', method: 'GET' }),
+    await post({ email: EMAIL_OK, vos_hp: 'bot' }, { ip: '198.51.100.47' }),
+    sinRed,
+  ];
+  for (let i = 0; i < 7; i++) casos.push(await post({ email: EMAIL_OK }, { ip: '198.51.100.47' }));
+  check(new Set(casos.map((c) => c.res.code)).size === 5 && casos.every((c) => c.res.headers['Cache-Control'] === 'no-store'),
+    '200, 400, 405, 429 y 502: ninguna respuesta se guarda en caché');
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -257,7 +302,7 @@ section('LANDING · el formulario dejó de hablarle a Supabase');
   check(destinos.length === 1 && destinos[0] === "'/api/waitlist'",
     `el único fetch de la landing es al mismo origen (${destinos.join(' | ') || 'ninguno'})`);
   check(/id="vos-hp"/.test(html) && /name="vos-hp"/.test(html), 'el campo honeypot está en el formulario');
-  check(/tabindex="-1"/.test(html) && /aria-hidden="true"/.test(html),
+  check(/<div class="hp" aria-hidden="true">/.test(html) && /<input id="vos-hp"[^>]* tabindex="-1" autocomplete="off">/.test(html),
     'fuera del orden de tabulación y del árbol de accesibilidad: ninguna persona lo puede completar');
   check(/\.hp\{position:absolute;left:-9999px/.test(html), 'y oculto por posición, no por display:none (que algunos bots saltean)');
   check(/vos_hp:/.test(html), 'y su valor viaja en el POST para que el servidor lo evalúe');
