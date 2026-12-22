@@ -15,6 +15,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
@@ -680,6 +681,43 @@ section('LO QUE DECIMOS · la portada no promete lo que no existe');
   };
   for (const [f, html] of portadas) {
     check(PRECIO[f][0].test(html) && !PRECIO[f][1].test(html), `${f}: dice que hay una base mensual, no «pagás por lo que usás»`);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+section('LEGALES · la política y los términos no afirman lo que el motor no hace');
+// ══════════════════════════════════════════════════════════════
+// El texto corregido lo aprueba Luis y viaja en su propio PR. Hasta que entre, el que está
+// publicado (reconocido por su hash) figura como pendiente; cualquier otra versión cumple o
+// la suite falla. No hay forma de volver a escribir estas frases sin que se note.
+{
+  const PUBLICADO = {
+    'privacidad.html': '7a1a42019d4dd39ea54f6d7c4b9d71b5c30f07d196e5a0204cbddbd6684e78c6',
+    'terminos.html': '7b5c041cd342c0b38ccaf8bfbfb61dacce214a86564219eb23520bbb2f917e47',
+  };
+  const REGLAS = {
+    'privacidad.html': [
+      ['no dice que el teléfono se guarda cifrado: se guarda como llega', (t) => !/tal cual|nunca guardamos tu número|texto plano|no se puede revertir|encriptad/i.test(t)],
+      ['no promete un borrado que nadie ejecuta', (t) => !/hasta 12 meses/.test(t)],
+      ['nombra cada canal', (t) => /por WhatsApp, por Instagram o por el chat de su página web/.test(t)],
+      ['nombra cada proveedor', (t) => ['Meta', 'Anthropic', 'Supabase', 'Render', 'Vercel', 'Resend', 'Sentry', 'Google'].every((p) => t.includes(p))],
+      ['dice qué se guarda de la IP al pedir una demo', (t) => /código derivado de tu dirección IP/.test(t)],
+      ['los títulos no saltan de h1 a h3', (t) => !/<h3/.test(t)],
+    ],
+    'terminos.html': [
+      ['no describe el modo borrador, que ya no existe', (t) => !/modo borrador|prepara borradores/i.test(t)],
+      ['dice que hay un plan mensual', (t) => /plan mensual/.test(t)],
+      ['los títulos no saltan de h1 a h3', (t) => !/<h3/.test(t)],
+    ],
+  };
+  for (const [f, reglas] of Object.entries(REGLAS)) {
+    const html = readFileSync(join(ROOT, f), 'utf8');
+    const cuerpo = html.slice(html.indexOf('<body>'));
+    if (createHash('sha256').update(cuerpo).digest('hex') === PUBLICADO[f]) {
+      console.log(`  · PENDIENTE ${f}: sigue el texto viejo, falta aprobar el PR legal`);
+      continue;
+    }
+    for (const [que, cumple] of reglas) check(cumple(cuerpo), `${f}: ${que}`);
   }
 }
 
