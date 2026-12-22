@@ -1,0 +1,27 @@
+# Corre las dos suites en cada PR y en cada push a main. Sin red, sin dependencias
+# y sin secretos. Para que además FRENE el merge hay que marcarlo como obligatorio
+# en la protección de la rama main (GitHub › Settings › Branches).
+name: pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24
+      - run: node test/page.test.mjs
+      - run: node test/waitlist.test.mjs
+        if: ${{ !cancelled() }}

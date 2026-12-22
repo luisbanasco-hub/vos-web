@@ -10,8 +10,8 @@ node test/waitlist.test.mjs
 ```
 
 Sin dependencias, sin `npm install` y **sin red**: el motor y Supabase son
-`fetch` stubbeados. Salen con código 1 si algo falla, así que sirven igual desde
-un hook o desde CI el día que exista.
+`fetch` stubbeados. Salen con código 1 si algo falla. GitHub las corre en cada PR
+y en cada push a `main` (`.github/workflows/pruebas.yml`).
 
 `page.test.mjs` cubre `api/page.js` y la configuración del sitio: la allowlist
 de esquemas en los `href` **y en el JSON-LD**, el manejo de errores del handler

@@ -8,8 +8,7 @@
  *
  *   node test/page.test.mjs
  *
- * Sale con código 1 si algo falla, así que sirve igual desde un hook o desde CI
- * el día que exista.
+ * Sale con código 1 si algo falla. La corre .github/workflows/pruebas.yml.
  */
 
 import { createRequire } from 'node:module';
@@ -643,6 +642,19 @@ section('LO QUE DECIMOS · la portada no promete lo que no existe');
   for (const [f, html] of portadas) {
     check(PRECIO[f][0].test(html) && !PRECIO[f][1].test(html), `${f}: dice que hay una base mensual, no «pagás por lo que usás»`);
   }
+}
+
+// ══════════════════════════════════════════════════════════════
+section('REPO · las pruebas corren solas en cada PR');
+// ══════════════════════════════════════════════════════════════
+{
+  const yml = readFileSync(join(ROOT, '.github/workflows/pruebas.yml'), 'utf8');
+  const suites = readdirSync(join(ROOT, 'test')).filter((f) => f.endsWith('.test.mjs'));
+  for (const f of suites) check(yml.includes(`run: node test/${f}`), `corre test/${f}`);
+  check(/^ {2}pull_request:/m.test(yml) && /branches: \[main\]/.test(yml), 'en cada PR y en cada push a main');
+  check(/^permissions:\n {2}contents: read$/m.test(yml), 'sólo con permiso de lectura');
+  const usos = [...yml.matchAll(/uses: (\S+)/g)].map((m) => m[1]);
+  check(usos.length > 0 && usos.every((u) => /@[0-9a-f]{40}$/.test(u)), 'y con las acciones fijadas por hash');
 }
 
 // ══════════════════════════════════════════════════════════════
