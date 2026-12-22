@@ -289,6 +289,36 @@ section('VISITANTE · la base frena por persona, no por la IP de Vercel (0103 de
   check(corte.res.code === 429 && corte.data.error === 'limite' && espera > 0 && espera <= 3600, 'el freno de la base sale como 429 «limite» con Retry-After, no como error genérico');
 }
 
+// ══════════════════════════════════════════════════════════════
+section('AVISO · cada alta le llega al equipo, y si la base falla el dato no se pierde');
+// ══════════════════════════════════════════════════════════════
+{
+  const alta = { email: 'ana@ejemplo.test', phone: '+54 9 11 5555-4444' };
+  let n = 0;
+  // La primera llamada es a la base; la segunda, a Resend.
+  const caso = async (base, resend) => { n = 0; return post(alta, { ip: `198.51.100.${70 + (caso.i = (caso.i || 0) + 1)}`, rpc: () => (n++ === 0 ? base() : resend()) }); };
+  const bien = () => ({ ok: true, status: 200, json: async () => ({}) });
+  const mal = () => ({ ok: false, status: 500 });
+  const sinRed = () => { throw new TypeError('fetch failed'); };
+  const sin = await caso(sinRed, bien);
+  check(sin.res.code === 502 && sin.rpcCalls.length === 1, 'sin las variables: como siempre, error a la vista y ningún correo');
+  process.env.RESEND_API_KEY = 'clave-de-prueba';
+  process.env.WAITLIST_AVISO_TO = 'equipo@ejemplo.test';
+  const ok = await caso(bien, bien);
+  const correo = JSON.parse(ok.rpcCalls[1].init.body);
+  check(ok.res.code === 200 && /resend/.test(ok.rpcCalls[1].url) && correo.text.includes(alta.email) && correo.text.includes(alta.phone), 'un alta manda un correo con los datos');
+  check(ok.logs.length === 1 && JSON.parse(ok.logs[0]).result === 'ok' && !/ana@|5555/.test(ok.logs[0]), 'y deja una línea «ok» sin datos personales');
+  check((await caso(bien, mal)).res.code === 200, 'si el que falla es el correo, el alta vale igual');
+  for (const [nombre, base] of [['contesta 500', mal], ['no contesta', sinRed]]) {
+    const r = await caso(base, bien);
+    check(r.res.code === 200 && JSON.parse(r.logs[0]).result === 'rescatada' && JSON.parse(r.rpcCalls[1].init.body).text.includes(alta.email), `la base ${nombre}: el equipo recibe el dato y la persona lee «Listo»`);
+    check((await caso(base, mal)).res.code === 502, `la base ${nombre} y el correo tampoco sale: error, nunca un éxito falso`);
+  }
+  const freno = await caso(() => ({ ok: false, status: 400, json: async () => ({ message: 'rate_limited' }) }), bien);
+  check(freno.res.code === 429 && freno.rpcCalls.length === 1, 'el que choca con el freno no genera correos');
+  delete process.env.RESEND_API_KEY; delete process.env.WAITLIST_AVISO_TO;
+}
+
 // ── Veredicto ────────────────────────────────────────────────
 section('VEREDICTO');
 const ok = failed === 0;

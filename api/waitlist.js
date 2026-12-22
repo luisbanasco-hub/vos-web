@@ -39,7 +39,9 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://nqjtrwijfoyuqrkeelve.s
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY
   || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xanRyd2lqZm95dXFya2VlbHZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzNTQ5NjYsImV4cCI6MjA5ODkzMDk2Nn0.Rx7JOibEeQnao0xV5jeLJFATid18dVam-3guqvH8Og8';
 
-const RPC_TIMEOUT_MS = 8000;
+// Quien manda el formulario espera las dos, una atras de la otra: 9 s como mucho.
+const RPC_TIMEOUT_MS = 6000;
+const AVISO_TIMEOUT_MS = 3000;
 const MAX_BODY_BYTES = 4 * 1024;
 
 // ── Limite por IP ────────────────────────────────────────────────────────────
@@ -154,6 +156,34 @@ function logEvent(fields) {
   }
 }
 
+/**
+ * Le avisa al equipo por correo que alguien se anoto. Si la base no pudo guardarlo,
+ * este correo es lo unico que queda de esa persona: por eso lleva el dato. Sin las
+ * variables no manda nada. Nunca lanza; devuelve si salio.
+ */
+async function avisar({ email, phone, falla = null }) {
+  const clave = process.env.RESEND_API_KEY;
+  const para = process.env.WAITLIST_AVISO_TO;
+  if (!clave || !para) return false;
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      signal: AbortSignal.timeout(AVISO_TIMEOUT_MS),
+      headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.WAITLIST_AVISO_FROM || 'vos.chat <website@actavia.tech>',
+        to: [para],
+        subject: falla ? 'vos.chat: pidieron una demo y la base no lo guardó' : 'vos.chat: pidieron una demo',
+        text: [`Correo: ${email}`, `WhatsApp: ${phone || 'no dejó'}`,
+          falla ? `La base falló (${falla}): este correo es el único registro.` : 'Quedó en la lista de espera.'].join('\n'),
+      }),
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** Body JSON, con tope. Los helpers de Vercel ya lo parsean; el stream es el respaldo. */
 async function readJsonBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -226,6 +256,14 @@ module.exports = async (req, res) => {
     return json(res, 400, { ok: false, error: 'telefono' });
   }
 
+  // La base no lo guardo. Si el aviso sale, el equipo tiene el dato y «Listo» es
+  // verdad; si tampoco sale, error a la vista.
+  const sinBase = async (campos) => {
+    const rescatada = await avisar({ email, phone: phoneRaw, falla: campos.reason });
+    logEvent({ result: rescatada ? 'rescatada' : 'error', ...campos, ip: tag });
+    return rescatada ? json(res, 200, { ok: true }) : json(res, 502, { ok: false, error: 'rpc' });
+  };
+
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), RPC_TIMEOUT_MS);
   try {
@@ -254,13 +292,13 @@ module.exports = async (req, res) => {
         logEvent({ result: 'rechazado', reason: 'email_base', ip: tag });
         return json(res, 400, { ok: false, error: 'email' });
       }
-      logEvent({ result: 'error', reason: 'rpc', status: r.status, ip: tag });
-      return json(res, 502, { ok: false, error: 'rpc' });
+      return await sinBase({ reason: 'rpc', status: r.status });
     }
+    const aviso = await avisar({ email, phone: phoneRaw });
+    logEvent({ result: 'ok', aviso, ip: tag });
     return json(res, 200, { ok: true });
   } catch (err) {
-    logEvent({ result: 'error', reason: 'red', err: err && err.name ? err.name : 'Error', ip: tag });
-    return json(res, 502, { ok: false, error: 'rpc' });
+    return await sinBase({ reason: 'red', err: err && err.name ? err.name : 'Error' });
   } finally {
     clearTimeout(timer);
   }
