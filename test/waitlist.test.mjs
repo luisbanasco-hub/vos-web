@@ -269,6 +269,48 @@ section('LANDING · el formulario dejó de hablarle a Supabase');
 }
 
 // ══════════════════════════════════════════════════════════════
+section('FORMULARIO · el error y el éxito se anuncian, y el foco va a donde corresponde');
+// ══════════════════════════════════════════════════════════════
+for (const f of PORTADAS) {
+  // El guion real de la página, corrido contra un DOM de juguete.
+  const html = readFileSync(join(ROOT, f), 'utf8');
+  const guion = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes("'waitlist'"));
+  let foco = null;
+  const el = (id) => ({
+    id, value: '', hidden: true, disabled: false, textContent: '', a: {}, on: {},
+    addEventListener(t, fn) { this.on[t] = fn; },
+    setAttribute(k, v) { this.a[k] = v; }, removeAttribute(k) { delete this.a[k]; },
+    focus() { if (!this.disabled && !this.hidden) foco = id; },
+  });
+  const campos = Object.fromEntries(['waitlist', 'email', 'phone', 'vos-hp', 'submit', 'err', 'done'].map((id) => [id, el(id)]));
+  for (const id of ['waitlist', 'email', 'phone', 'submit']) campos[id].hidden = false;
+  let respuesta;
+  const pedir = () => (respuesta === null ? Promise.reject(new Error('sin red')) : Promise.resolve({ ok: respuesta[0], json: async () => respuesta[1] }));
+  new Function('document', 'fetch', guion)({ getElementById: (id) => campos[id] || null }, pedir);
+  const { email, phone, err, done, waitlist } = campos;
+  const enviar = async (mail, tel, r) => {
+    foco = 'submit'; email.value = mail; phone.value = tel; respuesta = r;
+    waitlist.on.submit({ preventDefault() {} });
+    await new Promise((s) => setTimeout(s, 0));
+  };
+  const marcado = (c) => c.a['aria-invalid'] === 'true' && c.a['aria-describedby'] === 'err';
+
+  check(/id="err" role="alert" hidden/.test(html) && /id="done" role="status" tabindex="-1" hidden/.test(html), `${f}: el error es una alerta y el éxito un estado`);
+  await enviar('', '');
+  check(!err.hidden && foco === 'email' && marcado(email), `${f}: sin email, el foco va al email y el campo queda marcado`);
+  email.on.input();
+  check(err.hidden && !marcado(email), `${f}: al escribir se limpia la marca`);
+  await enviar(EMAIL_OK, '123');
+  check(foco === 'phone' && marcado(phone) && !marcado(email), `${f}: teléfono malo, el foco va al teléfono`);
+  await enviar(EMAIL_OK, '', [false, { error: 'email' }]);
+  check(foco === 'email' && marcado(email) && !email.disabled, `${f}: si lo rechaza el servidor, el campo ya está habilitado cuando recibe el foco`);
+  await enviar(EMAIL_OK, '', null);
+  check(!err.hidden && /WhatsApp/.test(err.textContent) && !marcado(email), `${f}: sin red, error genérico y ningún campo señalado`);
+  await enviar(EMAIL_OK, '', [true, {}]);
+  check(waitlist.hidden && err.hidden && foco === 'done', `${f}: al salir bien el foco va al «Listo»`);
+}
+
+// ══════════════════════════════════════════════════════════════
 section('VISITANTE · la base frena por persona, no por la IP de Vercel (0103 de vos-app)');
 // ══════════════════════════════════════════════════════════════
 {

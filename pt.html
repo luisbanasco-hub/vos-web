@@ -170,6 +170,7 @@
   .hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
   .phonehint{font-size:13.5px;color:#B9C7BF;margin:-2px 2px 0}
   .done{display:flex;flex-direction:column;gap:8px;padding:24px 22px;border-radius:16px;background:var(--hondo2);border:1px solid var(--borde-hondo);animation:rise .5s ease both}
+  .done:focus{outline:none}
   @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   .donetitle{font-family:'Archivo',sans-serif;font-weight:800;font-size:21px;line-height:1.2;color:var(--senal)}
   .donesub{font-size:15px;line-height:1.5;color:var(--sobre-hondo)}
@@ -441,8 +442,8 @@
         <div class="phonehint">Deixe seu número se preferir que liguemos em vez de escrever.</div>
         <button class="btn btn-senal" id="submit" type="submit">Pedir uma demo</button>
       </form>
-      <div class="err" id="err" hidden>Ops, algo deu errado. Tente de novo ou fale com a gente no WhatsApp: +54 9 11 7653-9950.</div>
-      <div class="done" id="done" hidden>
+      <div class="err" id="err" role="alert" hidden>Ops, algo deu errado. Tente de novo ou fale com a gente no WhatsApp: +54 9 11 7653-9950.</div>
+      <div class="done" id="done" role="status" tabindex="-1" hidden>
         <div class="donetitle">Pronto. Escrevemos em breve.</div>
         <div class="donesub">Obrigado. Combinamos a demo com um dos seus projetos.</div>
       </div>
@@ -511,6 +512,21 @@
     function fallar(clave) {
       errEl.textContent = MSG[clave] || MSG.generico;
       errEl.hidden = false;
+      var campo = clave === 'email' ? input : clave === 'telefono' ? phoneInput : null;
+      if (campo) {
+        campo.setAttribute('aria-invalid', 'true');
+        campo.setAttribute('aria-describedby', 'err');
+        campo.focus();
+      }
+    }
+    // El aria-describedby se pone y se saca: fijo en el HTML, el navegador le lee
+    // el texto de #err al campo aunque no haya ningún error.
+    function limpiar() {
+      errEl.hidden = true;
+      [input, phoneInput].forEach(function (c) {
+        c.removeAttribute('aria-invalid');
+        c.removeAttribute('aria-describedby');
+      });
     }
     function habilitar() {
       busy = false;
@@ -521,8 +537,8 @@
     }
 
     var busy = false;
-    input.addEventListener('input', function () { errEl.hidden = true; });
-    phoneInput.addEventListener('input', function () { errEl.hidden = true; });
+    input.addEventListener('input', limpiar);
+    phoneInput.addEventListener('input', limpiar);
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -533,7 +549,7 @@
       if (phone && !PHONE_RE.test(phone.replace(/[\s\-.()]/g, ''))) { fallar('telefono'); return; }
 
       busy = true;
-      errEl.hidden = true;
+      limpiar();
       btn.disabled = true;
       input.disabled = true;
       phoneInput.disabled = true;
@@ -552,15 +568,16 @@
           form.hidden = true;
           errEl.hidden = true;
           doneEl.hidden = false;
+          doneEl.focus();
           return;
         }
         return res.json().catch(function () { return {}; }).then(function (data) {
+          habilitar(); // antes: un campo deshabilitado no toma el foco
           fallar(data && data.error);
-          habilitar();
         });
       }).catch(function () {
-        fallar('generico');
         habilitar();
+        fallar('generico');
       });
     });
   })();
